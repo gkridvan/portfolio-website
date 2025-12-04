@@ -1,154 +1,158 @@
+/* Container - Flex layout */
 .hexagonContainer {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 40px;
+  gap: 50px;
   margin: 40px auto;
   max-width: 900px;
+  padding: 20px;
 }
 
-.hexagonItem {
-  cursor: pointer;
-  width: 160px;
-  height: 138px;
-  z-index: 0;
+/* Base Hexagon - Clip-path ile şekil */
+.hexagon {
   position: relative;
-  transform: rotate(30deg);
-  transition: all 0.3s ease;
+  width: 180px;
+  height: 200px;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  cursor: pointer;
+  transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+  transform: scale(1);
 }
 
-.hexagonItem:first-child {
-  margin-left: 0;
+/* Gradient Backgrounds */
+.hexagon1 {
+  background: linear-gradient(135deg, #ff0037 0%, #ff4d7a 50%, #ff8fa8 100%);
 }
 
-.hexagonItem:hover {
-  z-index: 1;
+.hexagon2 {
+  background: linear-gradient(135deg, #1f387e 0%, #5D41DE 50%, #8b7ef0 100%);
 }
 
-.hexagonItem:hover .hexItem:last-child {
-  opacity: 1;
-  transform: scale(1.3);
+.hexagon3 {
+  background: linear-gradient(135deg, #5D41DE 0%, #4d9fff 50%, #6ee7ff 100%);
 }
 
-.hexagonItem:hover .hexItem:first-child {
-  opacity: 1;
-  transform: scale(1.2);
+/* Hover Effects */
+.hexagon:hover {
+  transform: scale(1.08) translateY(-5px);
+  filter: brightness(1.15);
+  box-shadow:
+    0 0 30px rgba(255, 255, 255, 0.3),
+    inset 0 0 20px rgba(255, 255, 255, 0.15);
 }
 
-.hexagonItem:hover .hexItem:first-child div::before,
-.hexagonItem:hover .hexItem:first-child div::after {
-  height: 5px;
+/* Gradient-specific hover glows */
+.hexagon1:hover {
+  box-shadow:
+    0 0 35px rgba(255, 0, 55, 0.6),
+    inset 0 0 20px rgba(255, 255, 255, 0.15);
 }
 
-.hexagonItem:hover .hexItem div::before,
-.hexagonItem:hover .hexItem div::after {
-  background-color: #ff0037;
+.hexagon2:hover {
+  box-shadow:
+    0 0 35px rgba(93, 65, 222, 0.6),
+    inset 0 0 20px rgba(255, 255, 255, 0.15);
 }
 
-.hexagonItem:hover .hexContent svg {
-  transform: scale(0.97);
+.hexagon3:hover {
+  box-shadow:
+    0 0 35px rgba(77, 159, 255, 0.6),
+    inset 0 0 20px rgba(255, 255, 255, 0.15);
 }
 
-.hexItem {
-  position: absolute;
-  top: 0;
-  left: 40px;
-  width: 80px;
-  height: 138px;
+/* Active/Click State */
+.hexagon:active {
+  transform: scale(1.02) translateY(-2px);
+  transition: all 0.1s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.hexItem:first-child {
-  z-index: 0;
-  transform: scale(0.9);
-  transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
-}
-
-.hexItem:last-child {
-  transition: all 0.3s cubic-bezier(0.19, 1, 0.22, 1);
-  z-index: 1;
-}
-
-.hexItem div {
-  box-sizing: border-box;
-  position: absolute;
-  top: 0;
-  width: 80px;
-  height: 138px;
-  transform-origin: center center;
-}
-
-.hexItem div::before,
-.hexItem div::after {
-  background-color: #4a5568;
-  content: "";
-  position: absolute;
-  width: 100%;
-  height: 2px;
-  transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1) 0s;
-}
-
-.hexItem div::before {
-  top: 0;
-}
-
-.hexItem div::after {
-  bottom: 0;
-}
-
-.hexItem div:nth-child(1) {
-  transform: rotate(0deg);
-}
-
-.hexItem div:nth-child(2) {
-  transform: rotate(60deg);
-}
-
-.hexItem div:nth-child(3) {
-  transform: rotate(120deg);
-}
-
+/* Content Container */
 .hexContent {
-  color: #fff;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 144px;
-  margin: 0 auto;
+  height: 100%;
+  width: 100%;
+  color: #ffffff;
   position: relative;
-  text-align: center;
-  transform: rotate(-30deg);
-  width: 125px;
+  z-index: 1;
 }
 
-.hexContent svg {
-  width: 40px;
-  height: 40px;
-  margin-bottom: 10px;
-  transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1) 0s;
+/* Icon Wrapper */
+.iconWrapper {
+  width: 60px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
+.hexagon:hover .iconWrapper {
+  transform: scale(1.1);
+}
+
+.iconWrapper svg {
+  width: 100%;
+  height: 100%;
+  stroke: #ffffff;
+  stroke-width: 2;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+}
+
+/* Label */
 .hexLabel {
   display: block;
-  font-size: 13px;
-  letter-spacing: 0.5px;
+  font-size: 14px;
+  letter-spacing: 1px;
   line-height: 1.2;
   text-transform: uppercase;
-  font-weight: 600;
+  font-weight: 700;
+  text-align: center;
+  color: #ffffff;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.hexContent:hover {
-  color: #fff;
+.hexagon:hover .hexLabel {
+  letter-spacing: 1.5px;
+  transform: scale(1.05);
 }
 
-/* Mobile responsive */
+/* Mobile Responsive */
 @media (max-width: 768px) {
   .hexagonContainer {
     flex-direction: column;
-    gap: 20px;
+    gap: 30px;
+    padding: 10px;
   }
 
-  .hexagonItem {
-    margin-left: 0;
+  .hexagon {
+    width: 160px;
+    height: 180px;
+  }
+
+  .iconWrapper {
+    width: 50px;
+    height: 50px;
+  }
+
+  .hexLabel {
+    font-size: 13px;
+  }
+}
+
+/* Tablet Responsive */
+@media (max-width: 1024px) and (min-width: 769px) {
+  .hexagonContainer {
+    gap: 35px;
+  }
+
+  .hexagon {
+    width: 170px;
+    height: 190px;
   }
 }

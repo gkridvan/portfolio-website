@@ -52,24 +52,16 @@ export default function HexagonMenu() {
 
   return (
     <div className={styles.hexagonContainer}>
-      {menuItems.map((item) => (
+      {menuItems.map((item, index) => (
         <div
           key={item.id}
-          className={styles.hexagonItem}
+          className={`${styles.hexagon} ${styles[`hexagon${index + 1}`]}`}
           onClick={() => navigateToPage(item.targetId)}
         >
-          <div className={styles.hexItem}>
-            <div></div>
-            <div></div>
-            <div></div>
-          </div>
-          <div className={styles.hexItem}>
-            <div></div>
-            <div></div>
-            <div></div>
-          </div>
           <div className={styles.hexContent}>
-            {item.icon}
+            <div className={styles.iconWrapper}>
+              {item.icon}
+            </div>
             <span className={styles.hexLabel}>{item.label}</span>
           </div>
         </div>
