@@ -1,6 +1,9 @@
 'use client';
 
 import styles from './hexagon-menu.module.css';
+import { useRouter } from 'next/navigation';
+import { useTransition } from '@/app/providers/TransitionProvider';
+import { MouseEvent } from 'react';
 
 interface HexagonMenuItem {
   id: string;
@@ -45,9 +48,38 @@ const menuItems: HexagonMenuItem[] = [
   },
 ];
 
+const gradients = [
+  'linear-gradient(135deg, #ff0037 0%, #ff4d7a 50%, #ff8fa8 100%)', // hexagon1 - About
+  'linear-gradient(135deg, #1f387e 0%, #5D41DE 50%, #8b7ef0 100%)', // hexagon2 - Projects
+  'linear-gradient(135deg, #5D41DE 0%, #4d9fff 50%, #6ee7ff 100%)'  // hexagon3 - Contact
+];
+
 export default function HexagonMenu() {
-  const navigateToPage = (targetId: string) => {
-    window.location.href = targetId;
+  const router = useRouter();
+  const { isAnimating, startTransition } = useTransition();
+
+  const handleClick = (e: MouseEvent<HTMLDivElement>, item: HexagonMenuItem, index: number) => {
+    // Prevent double-click
+    if (isAnimating) return;
+
+    // Get hexagon position
+    const rect = e.currentTarget.getBoundingClientRect();
+    const origin = {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2
+    };
+
+    // Start transition with hexagon data
+    startTransition({
+      origin,
+      gradient: gradients[index],
+      targetRoute: item.targetId
+    });
+
+    // Navigate after animation starts
+    setTimeout(() => {
+      router.push(item.targetId);
+    }, 150);
   };
 
   return (
@@ -56,7 +88,8 @@ export default function HexagonMenu() {
         <div
           key={item.id}
           className={`${styles.hexagon} ${styles[`hexagon${index + 1}`]}`}
-          onClick={() => navigateToPage(item.targetId)}
+          onClick={(e) => handleClick(e, item, index)}
+          style={{ pointerEvents: isAnimating ? 'none' : 'auto' }}
         >
           <div className={styles.hexContent}>
             <div className={styles.iconWrapper}>

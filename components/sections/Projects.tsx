@@ -12,8 +12,8 @@ interface ProjectsProps {
 
 const defaultProjects: Project[] = [
   {
-    title: "Project One",
-    description: "An amazing project with cool features",
+    title: "Portfolio Website",
+    description: "Modern, interactive portfolio built with Next.js featuring hexagonal navigation, particle animations, and responsive design",
     icon: (
       <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
         <circle cx="32" cy="32" r="30" fill="#5D41DE" opacity="0.2"/>
