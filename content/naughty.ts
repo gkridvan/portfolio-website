@@ -1,6 +1,9 @@
 // Terminale yazılan saldırı denemelerini yakalar ve "naughty" cevabı seçer.
 // Gerçek bir koruma değildir: site tamamen statik, girdi yalnız metin olarak gösterilir.
-// Sıra önemli: ilk eşleşen kategori kazanır.
+// Sıra önemli: ilk eşleşen kategori kazanır. EN/NL metinleri: naughty-i18n.ts
+
+import { NAUGHTY_I18N } from "./naughty-i18n";
+import type { Lang } from "./types";
 
 export type Piege = {
   id: string;
@@ -26,9 +29,9 @@ export const ARTS = {
        / .---. \
        | |   | |
      .-'-'---'-'-.
-     |  ACCÈS    |      N A U G H T Y .
-     |  REFUSÉ   |
-     |    (o)    |      bien essayé.
+     |  ACCESS   |      N A U G H T Y .
+     |  DENIED   |
+     |    (o)    |      nice try.  
      '-----------'`,
   visage: String.raw`
        .-""""""-.
@@ -36,13 +39,13 @@ export const ARTS = {
     /   (o)  (o)   \
    |        >       |     N A U G H T Y .
    |   \________/   |
-    \              /      je vous vois.
+    \              /      I see you.
      '-.________.-'`,
   bombe: String.raw`
             , - ~ ~ ~ - ,
         , '   BOOM ?      ' ,
       ,                       ,
-     ,    ...non. rien.        ,     N A U G H T Y .
+     ,    ...nope.             ,     N A U G H T Y .
       ,                       ,
         ,                  , '
           ' - , _ _ _ ,  '`,
@@ -423,10 +426,17 @@ export function detecter(cmd: string): Piege | null {
   return PIEGES.find((p) => p.motifs.some((m) => m.test(s))) ?? null;
 }
 
-export function rang(n: number): string {
-  if (n <= 1) return "curieux";
-  if (n <= 3) return "script kiddie";
-  if (n <= 6) return "pentesteur en herbe";
-  if (n <= 10) return "red team";
-  return "légende (embauchez-vous vous-même)";
+/** 0..4: ui.terminal.naughty.rangs içindeki sıra */
+export function rang(n: number): number {
+  if (n <= 1) return 0;
+  if (n <= 3) return 1;
+  if (n <= 6) return 2;
+  if (n <= 10) return 3;
+  return 4;
+}
+
+/** Bir tuzağın seçilen dildeki adı ve mesajı. */
+export function texte(p: Piege, lang: Lang): { nom: string; message: string } {
+  if (lang === "fr") return { nom: p.nom, message: p.message };
+  return NAUGHTY_I18N[p.id]?.[lang] ?? { nom: p.nom, message: p.message };
 }

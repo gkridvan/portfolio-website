@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -11,22 +12,8 @@ import {
   type ReactNode,
 } from "react";
 import Rich from "@/components/Rich";
-import { ARTS, type Piege, detecter, rang } from "@/content/naughty";
-import {
-  type Profil,
-  chiffres,
-  competences,
-  cvFichiers,
-  experiences,
-  formation,
-  identite,
-  langues,
-  pour,
-  profilTexte,
-  projets,
-  PROFILS,
-  titres,
-} from "@/content/profile";
+import { ARTS, type Piege, detecter, rang, texte } from "@/content/naughty";
+import { LANGS, PROFILS, type Contenu, type Lang, type Profil, chemin, contenu, pour } from "@/content/profile";
 
 /* ------------------------------------------------------------------ */
 /* Tıklanabilir çıktı: bir komutu terminalde yazılıyormuş gibi çalıştırır */
@@ -63,44 +50,87 @@ function hash(s: string) {
 /* ------------------------------------------------------------------ */
 /* Komutlar                                                            */
 
-const AIDE: [string, string][] = [
-  ["whoami", "qui je suis"],
-  ["cat profil.txt", "mon profil en quelques lignes"],
-  ["ls projets", "mes projets (cliquez pour ouvrir)"],
-  ["git log", "mon parcours"],
-  ["cat competences.json", "mes compétences"],
-  ["langues", "les langues que je parle"],
-  ["formation", "ma formation"],
-  ["ls cv", "télécharger mon CV (PDF)"],
-  ["contact", "me contacter"],
-  ["profil it", "changer de profil : data ou it"],
-  ["clear", "effacer l'écran"],
-];
+/** Komutun o dilde gösterilen biçimleri. */
+function noms(c: Contenu) {
+  const t = c.ui.terminal.cmd;
+  return {
+    profilTxt: `cat ${t.profilTxt}`,
+    competences: `cat ${t.competencesJson}`,
+    projets: `ls ${t.projets}`,
+    projet: (slug: string) => `cat ${t.projets}/${slug}`,
+    langues: t.langues,
+    formation: t.formation,
+    profil: (x: Profil) => `${t.profil} ${x}`,
+  };
+}
 
-const NOMS = [
-  "help", "whoami", "cat", "ls", "git", "langues", "formation", "contact", "profil", "clear", "open", "classique",
-];
+function aide(c: Contenu): [string, string][] {
+  const a = c.ui.terminal.aide;
+  const n = noms(c);
+  return [
+    ["whoami", a.whoami],
+    [n.profilTxt, a.profilTxt],
+    [n.projets, a.projets],
+    ["git log", a.gitlog],
+    [n.competences, a.competences],
+    [n.langues, a.langues],
+    [n.formation, a.formation],
+    ["ls cv", a.cv],
+    ["contact", a.contact],
+    [n.profil("it"), a.profil],
+    [`lang ${c.lang === "en" ? "nl" : "en"}`, a.lang],
+    ["clear", a.clear],
+  ];
+}
 
-function rendre(brut: string, p: Profil, setP: (p: Profil) => void): ReactNode {
+/** Fransızca ve İngilizce komut adlarının ikisi de her dilde çalışır. */
+const ALIAS: Record<string, string> = {
+  aide: "help",
+  about: "about",
+  projects: "projets",
+  languages: "langues",
+  education: "formation",
+  profile: "profil",
+  skills: "competences",
+  experience: "parcours",
+  classic: "classique",
+  language: "lang",
+  taal: "lang",
+  langue: "lang",
+};
+const FICHIERS: Record<string, string> = {
+  "profile.txt": "profil.txt",
+  "skills.json": "competences.json",
+};
+
+type Actions = { setP: (p: Profil) => void; setLang: (l: Lang) => void };
+
+function rendre(brut: string, p: Profil, act: Actions, c: Contenu): ReactNode {
   const cmd = brut.trim().replace(/\s+/g, " ");
-  const [nom, ...args] = cmd.split(" ");
-  const arg = args.join(" ");
+  const [brutNom, ...args] = cmd.split(" ");
+  const nom = ALIAS[brutNom] ?? brutNom;
+  const brutArg = args.join(" ");
+  const arg = FICHIERS[brutArg] ?? brutArg.replace(/^projects(\/|$)/, "projets$1");
+  const { identite, titres, chiffres, profilTexte, projets, experiences, competences, langues, formation, cvFichiers, ui } =
+    c;
+  const t = ui.terminal;
+  const n = noms(c);
+  const r = (x: string) => rendre(x, p, act, c);
 
   switch (nom) {
     case "":
       return null;
 
     case "help":
-    case "aide":
       return (
         <div>
           <div className="mb-2">
-            Commandes disponibles <M>(tapez-les ou cliquez dessus)</M> :
+            {t.aideTitre} <M>{t.aideIndice}</M> :
           </div>
           <div className="grid gap-x-6 gap-y-1 sm:grid-cols-[auto_1fr]">
-            {AIDE.map(([c, d]) => (
-              <div key={c} className="contents">
-                <Cmd c={c} />
+            {aide(c).map(([k, d]) => (
+              <div key={k} className="contents">
+                <Cmd c={k} />
                 <M>{d}</M>
               </div>
             ))}
@@ -109,19 +139,19 @@ function rendre(brut: string, p: Profil, setP: (p: Profil) => void): ReactNode {
       );
 
     case "whoami": {
-      const t = titres[p];
+      const ti = titres[p];
       return (
         <div>
           <div className="text-2xl sm:text-4xl font-bold text-white leading-tight">{identite.nom}</div>
-          <div className="text-[var(--green)] text-lg">{t.titre}</div>
+          <div className="text-[var(--green)] text-lg">{ti.titre}</div>
           <M>
-            {t.sous} · {identite.ville}
+            {ti.sous} · {identite.ville}
           </M>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 max-w-3xl">
-            {chiffres[p].map((c) => (
-              <div key={c.label} className="border border-[var(--line)] px-3 py-2">
-                <div className="text-xl font-bold text-white">{c.n}</div>
-                <div className="prose-sans text-xs text-[var(--muted)]">{c.label}</div>
+            {chiffres[p].map((x) => (
+              <div key={x.label} className="border border-[var(--line)] px-3 py-2">
+                <div className="text-xl font-bold text-white">{x.n}</div>
+                <div className="prose-sans text-xs text-[var(--muted)]">{x.label}</div>
               </div>
             ))}
           </div>
@@ -130,7 +160,7 @@ function rendre(brut: string, p: Profil, setP: (p: Profil) => void): ReactNode {
     }
 
     case "about":
-      return rendre("cat profil.txt", p, setP);
+      return r("cat profil.txt");
 
     case "cat": {
       if (arg === "profil.txt") {
@@ -140,40 +170,53 @@ function rendre(brut: string, p: Profil, setP: (p: Profil) => void): ReactNode {
           </p>
         );
       }
-      if (arg === "competences.json") return rendre("competences", p, setP);
-      if (arg.startsWith("projets/")) return rendre(`open ${arg.slice(8).replace(/\/(README\.md)?$/, "")}`, p, setP);
-      if (!arg) return <M>cat : nom de fichier manquant. Essayez <Cmd c="cat profil.txt" /></M>;
-      return <span>cat : {arg} : aucun fichier de ce nom</span>;
+      if (arg === "competences.json") return r("competences");
+      if (arg.startsWith("projets/")) return r(`open ${arg.slice(8).replace(/\/(README\.md)?$/, "")}`);
+      if (!arg)
+        return (
+          <M>
+            {t.catManquant} <Cmd c={n.profilTxt} />
+          </M>
+        );
+      return <span>{t.catAbsent(brutArg)}</span>;
     }
 
     case "ls": {
       if (arg === "" || arg === "~" || arg === ".") {
         return (
           <div className="flex flex-wrap gap-x-6">
-            <Cmd c="ls projets">projets/</Cmd>
+            <Cmd c={n.projets}>{t.cmd.projets}/</Cmd>
             <Cmd c="ls cv">cv/</Cmd>
-            <Cmd c="cat profil.txt" className="text-[var(--fg)]">profil.txt</Cmd>
-            <Cmd c="cat competences.json" className="text-[var(--fg)]">competences.json</Cmd>
+            <Cmd c={n.profilTxt} className="text-[var(--fg)]">
+              {t.cmd.profilTxt}
+            </Cmd>
+            <Cmd c={n.competences} className="text-[var(--fg)]">
+              {t.cmd.competencesJson}
+            </Cmd>
           </div>
         );
       }
-      if (arg.startsWith("projets")) return rendre("projets", p, setP);
-      if (arg.startsWith("cv")) return rendre("cv", p, setP);
-      return <span>ls : impossible d&apos;accéder à &apos;{arg}&apos;</span>;
+      if (arg.startsWith("projets")) return r("projets");
+      if (arg.startsWith("cv")) return r("cv");
+      return <span>{t.lsErreur(brutArg)}</span>;
     }
 
     case "projets": {
       const liste = projets.filter((x) => x.profils.includes(p));
       return (
         <div>
-          <M>total {liste.length} · profil {p} · cliquez sur un projet</M>
+          <M>{t.projetsEntete(liste.length, p)}</M>
           <div className="mt-1 space-y-1">
             {liste.map((x) => (
               <div key={x.slug} className="flex flex-col sm:grid sm:grid-cols-[7rem_5.5rem_17rem_1fr] sm:items-baseline">
-                <span className="hidden sm:inline"><M>drwxr-xr-x</M></span>
-                <span className="hidden sm:inline"><M>{x.annee}</M></span>
+                <span className="hidden sm:inline">
+                  <M>drwxr-xr-x</M>
+                </span>
+                <span className="hidden sm:inline">
+                  <M>{x.annee}</M>
+                </span>
                 <span>
-                  <Cmd c={`cat projets/${x.slug}`}>{x.slug}/</Cmd>
+                  <Cmd c={n.projet(x.slug)}>{x.slug}/</Cmd>
                 </span>
                 <span className="prose-sans text-sm text-[var(--muted)]">{x.titre}</span>
               </div>
@@ -188,7 +231,7 @@ function rendre(brut: string, p: Profil, setP: (p: Profil) => void): ReactNode {
       if (!x) {
         return (
           <span>
-            projet introuvable : {arg || "?"}. Voir <Cmd c="ls projets" />
+            {ui.projet.introuvable} : {arg || "?"}. <Cmd c={n.projets} />
           </span>
         );
       }
@@ -198,11 +241,9 @@ function rendre(brut: string, p: Profil, setP: (p: Profil) => void): ReactNode {
             <W>
               <span className="text-xl font-bold">{x.titre}</span>
             </W>
-            {x.statut && (
-              <span className="ml-3 text-sm">
-                <G>● {x.statut}</G>
-              </span>
-            )}
+            <span className="ml-3 text-sm">
+              <G>● {ui.statuts[x.statut]}</G>
+            </span>
           </div>
           <p className="prose-sans leading-relaxed">{x.resume}</p>
           <div className="flex flex-wrap gap-1.5">
@@ -213,22 +254,22 @@ function rendre(brut: string, p: Profil, setP: (p: Profil) => void): ReactNode {
             ))}
           </div>
           <div>
-            <span className="text-[var(--blue)]">## Contexte</span>
+            <span className="text-[var(--blue)]">## {ui.projet.contexte}</span>
             <p className="prose-sans leading-relaxed">{x.contexte}</p>
           </div>
           <div>
-            <span className="text-[var(--blue)]">## Réalisé</span>
+            <span className="text-[var(--blue)]">## {ui.projet.realise}</span>
             <ul className="prose-sans">
-              {x.realise.map((r) => (
-                <li key={r} className="flex gap-2">
+              {x.realise.map((ligne) => (
+                <li key={ligne} className="flex gap-2">
                   <G>+</G>
-                  <span>{r}</span>
+                  <span>{ligne}</span>
                 </li>
               ))}
             </ul>
           </div>
           <div>
-            <span className="text-[var(--blue)]">## Résultat</span>
+            <span className="text-[var(--blue)]">## {ui.projet.resultat}</span>
             <p className="prose-sans leading-relaxed">{x.resultat}</p>
           </div>
           <div className="flex flex-wrap gap-x-5 text-sm">
@@ -237,10 +278,13 @@ function rendre(brut: string, p: Profil, setP: (p: Profil) => void): ReactNode {
                 {x.lien.replace("https://", "")} ↗
               </a>
             )}
-            <Link href={`/projets/${x.slug}${p === "it" ? "?p=it" : ""}`} className="text-[var(--blue)] underline">
-              page du projet ↗
+            <Link
+              href={chemin(c.lang, `/projets/${x.slug}`) + (p === "it" ? "?p=it" : "")}
+              className="text-[var(--blue)] underline"
+            >
+              {ui.projet.page} ↗
             </Link>
-            <Cmd c="ls projets">← tous les projets</Cmd>
+            <Cmd c={n.projets}>← {ui.projet.tous}</Cmd>
           </div>
         </div>
       );
@@ -249,7 +293,11 @@ function rendre(brut: string, p: Profil, setP: (p: Profil) => void): ReactNode {
     case "git":
     case "parcours": {
       if (nom === "git" && arg !== "log" && arg !== "log parcours") {
-        return <span>git : &apos;{arg}&apos; n&apos;est pas une commande git. Essayez <Cmd c="git log" /></span>;
+        return (
+          <span>
+            {t.gitErreur(brutArg)} <Cmd c="git log" />
+          </span>
+        );
       }
       return (
         <div className="space-y-4 max-w-3xl">
@@ -260,7 +308,7 @@ function rendre(brut: string, p: Profil, setP: (p: Profil) => void): ReactNode {
                 {e.actuel && <G> (HEAD)</G>}
               </div>
               <div>
-                <M>Date: </M>
+                <M>{t.date}: </M>
                 {e.dates}
               </div>
               <div className="mt-1 pl-4">
@@ -343,48 +391,53 @@ function rendre(brut: string, p: Profil, setP: (p: Profil) => void): ReactNode {
               <a href={cvFichiers[x].fichier} download className="text-[var(--blue)] underline">
                 {cvFichiers[x].fichier.split("/").pop()}
               </a>
-              <M> · {cvFichiers[x].label} · PDF · cliquez pour télécharger</M>
+              <M>
+                {" "}
+                · {cvFichiers[x].label} · {ui.cvNote} · {t.cvClic}
+              </M>
             </div>
           ))}
         </div>
       );
 
-    case "contact":
+    case "contact": {
+      const lab = (s: string) => s.padEnd(9, " ");
       return (
         <div className="space-y-0.5 whitespace-pre-wrap">
           <div>
-            <M>email    </M>
+            <M>{lab(ui.contact.email)}</M>
             <a href={`mailto:${identite.email}`} className="text-[var(--blue)] underline">
               {identite.email}
             </a>
           </div>
           <div>
-            <M>linkedin </M>
+            <M>{lab(ui.contact.linkedin)}</M>
             <a href={identite.linkedin} target="_blank" rel="noreferrer" className="text-[var(--blue)] underline">
               {identite.linkedin.replace("https://www.", "").replace(/\/$/, "")}
             </a>
           </div>
           <div>
-            <M>github   </M>
+            <M>{lab(ui.contact.github)}</M>
             <a href={identite.github} target="_blank" rel="noreferrer" className="text-[var(--blue)] underline">
               {identite.github.replace("https://", "")}
             </a>
           </div>
           <div>
-            <M>lieu     </M>
+            <M>{lab(ui.contact.lieu)}</M>
             {identite.ville} · {identite.permis}
           </div>
         </div>
       );
+    }
 
     case "profil": {
       if (arg === "data" || arg === "it") {
-        setP(arg);
+        act.setP(arg);
         return (
           <div>
-            <G>✓</G> profil → <W>{titres[arg].titre}</W>
+            <G>✓</G> {t.profilChange} → <W>{titres[arg].titre}</W>
             <div>
-              <M>Les projets, le parcours et les compétences sont maintenant filtrés. </M>
+              <M>{t.profilFiltre} </M>
               <Cmd c="whoami" />
             </div>
           </div>
@@ -392,28 +445,54 @@ function rendre(brut: string, p: Profil, setP: (p: Profil) => void): ReactNode {
       }
       return (
         <div>
-          profil actuel : <W>{p}</W> <M>({titres[p].titre})</M>
+          {t.profilActuel} : <W>{p}</W> <M>({titres[p].titre})</M>
           <div>
-            changer : <Cmd c="profil data" /> <M>·</M> <Cmd c="profil it" />
+            {t.profilChanger} : <Cmd c={n.profil("data")} /> <M>·</M> <Cmd c={n.profil("it")} />
           </div>
         </div>
       );
     }
 
-    case "classique":
+    case "lang": {
+      if ((LANGS as string[]).includes(arg) && arg !== c.lang) {
+        act.setLang(arg as Lang);
+        return (
+          <div>
+            <G>✓</G> {t.langChange} → <W>{arg}</W>
+          </div>
+        );
+      }
+      return (
+        <div>
+          {t.langActuelle} : <W>{c.lang}</W>
+          <div>
+            {LANGS.map((l, i) => (
+              <span key={l}>
+                {i > 0 && <M> · </M>}
+                <Cmd c={`lang ${l}`} />
+              </span>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    case "classique": {
+      const href = chemin(c.lang, "/classique") + (p === "it" ? "?p=it" : "");
       return (
         <span>
-          Version sans terminal :{" "}
-          <Link href={`/classique${p === "it" ? "?p=it" : ""}`} className="text-[var(--blue)] underline">
-            /classique ↗
+          {t.classique} :{" "}
+          <Link href={href} className="text-[var(--blue)] underline">
+            {href} ↗
           </Link>
         </span>
       );
+    }
 
     case "exit":
       return (
         <span>
-          Merci de votre visite ! <M>Un CV pour la route ? </M>
+          {t.exit} <M>{t.exitCv} </M>
           <Cmd c="ls cv" />
         </span>
       );
@@ -421,7 +500,7 @@ function rendre(brut: string, p: Profil, setP: (p: Profil) => void): ReactNode {
     default:
       return (
         <span>
-          {nom} : commande introuvable. Tapez <Cmd c="help" />
+          {t.inconnu(brutNom)} <Cmd c="help" />
         </span>
       );
   }
@@ -432,51 +511,58 @@ function rendre(brut: string, p: Profil, setP: (p: Profil) => void): ReactNode {
 type Entree = { id: number; cmd: string; out: ReactNode };
 type Tache = { cmd: string; anime: boolean };
 
-const ACCUEIL = ["whoami", "cat profil.txt", "help"];
-const RACCOURCIS = ["whoami", "ls projets", "git log", "cat competences.json", "ls cv", "contact", "help"];
-
-function completer(v: string): string {
+function completer(v: string, c: Contenu): string {
+  const n = noms(c);
   if (!v.includes(" ")) {
-    const m = NOMS.filter((n) => n.startsWith(v));
+    const cmds = ["help", "whoami", "cat", "ls", "git", "contact", "clear", "open", "lang", n.langues, n.formation, c.ui.terminal.cmd.profil, "classique"];
+    const m = [...new Set(cmds)].filter((x) => x.startsWith(v));
     return m.length === 1 ? m[0] + " " : v;
   }
   const cibles = [
-    ...projets.map((x) => `cat projets/${x.slug}`),
-    "cat profil.txt",
-    "cat competences.json",
-    "ls projets",
+    ...c.projets.map((x) => n.projet(x.slug)),
+    n.profilTxt,
+    n.competences,
+    n.projets,
     "ls cv",
     "git log",
-    "profil data",
-    "profil it",
+    n.profil("data"),
+    n.profil("it"),
+    ...LANGS.map((l) => `lang ${l}`),
   ];
-  const m = cibles.filter((c) => c.startsWith(v));
+  const m = cibles.filter((x) => x.startsWith(v));
   return m.length === 1 ? m[0] : v;
 }
 
 /** Saldırı denemesine cevap: meme + mesaj + sayaç */
-function Naughty({ piege, n }: { piege: Piege; n: number }) {
+function Naughty({ piege, n, c }: { piege: Piege; n: number; c: Contenu }) {
+  const tx = texte(piege, c.lang);
+  const nt = c.ui.terminal.naughty;
   return (
     <div className="naughty max-w-3xl border border-[#f85149]/60 bg-[#f85149]/10 p-3">
       <pre className="overflow-x-auto text-[11px] leading-tight text-[#f85149] sm:text-xs" aria-hidden="true">
         {ARTS[piege.art].replace(/^\n/, "")}
       </pre>
-      <div className="mt-2 font-bold tracking-widest text-[#f85149]">⚠ NAUGHTY · {piege.nom}</div>
-      <p className="prose-sans mt-1 leading-relaxed text-[var(--fg)]">{piege.message}</p>
+      <div className="mt-2 font-bold tracking-widest text-[#f85149]">⚠ NAUGHTY · {tx.nom}</div>
+      <p className="prose-sans mt-1 leading-relaxed text-[var(--fg)]">{tx.message}</p>
       <div className="mt-2 text-xs text-[var(--muted)]">
-        tentatives : <span className="text-[var(--yellow)]">{n}</span> · rang :{" "}
-        <span className="text-[var(--yellow)]">{rang(n)}</span>
+        {nt.tentatives} : <span className="text-[var(--yellow)]">{n}</span> · {nt.rang} :{" "}
+        <span className="text-[var(--yellow)]">{nt.rangs[rang(n)]}</span>
       </div>
       {n >= 3 && (
         <div className="mt-2">
-          <G>Vous cherchez des failles ? Moi, je cherche un poste.</G> <Cmd c="ls cv" /> <M>·</M> <Cmd c="contact" />
+          <G>{nt.cta}</G> <Cmd c="ls cv" /> <M>·</M> <Cmd c="contact" />
         </div>
       )}
     </div>
   );
 }
 
-export default function Terminal({ profilInitial }: { profilInitial: Profil }) {
+const DATE_LOCALE: Record<Lang, string> = { fr: "fr-BE", en: "en-GB", nl: "nl-BE" };
+
+export default function Terminal({ lang, profilInitial }: { lang: Lang; profilInitial: Profil }) {
+  const c = contenu(lang);
+  const n = noms(c);
+  const router = useRouter();
   const [entrees, setEntrees] = useState<Entree[]>([]);
   const [frappe, setFrappe] = useState<{ cmd: string; n: number } | null>(null);
   const [saisie, setSaisie] = useState("");
@@ -496,12 +582,23 @@ export default function Terminal({ profilInitial }: { profilInitial: Profil }) {
   const rapide = useRef(false);
   const occupe = useRef(false);
 
-  const setProfil = useCallback((p: Profil) => {
-    profilRef.current = p;
-    setProfilState(p);
-    const url = p === "it" ? "/?p=it" : "/";
-    window.history.replaceState(null, "", url);
-  }, []);
+  const accueil = chemin(lang, "/");
+
+  const setProfil = useCallback(
+    (p: Profil) => {
+      profilRef.current = p;
+      setProfilState(p);
+      window.history.replaceState(null, "", p === "it" ? `${accueil}?p=it` : accueil);
+    },
+    [accueil],
+  );
+
+  const setLang = useCallback(
+    (l: Lang) => {
+      setTimeout(() => router.push(chemin(l, "/") + (profilRef.current === "it" ? "?p=it" : "")), 350);
+    },
+    [router],
+  );
 
   const terminer = useCallback(
     (cmd: string) => {
@@ -514,16 +611,18 @@ export default function Terminal({ profilInitial }: { profilInitial: Profil }) {
           tentatives.current++;
           setSecousse(1);
           setTimeout(() => setSecousse(0), 550);
-          out = <Naughty piege={piege} n={tentatives.current} />;
+          out = <Naughty piege={piege} n={tentatives.current} c={c} />;
         } else {
-          out = rendre(cmd, profilRef.current, setProfil);
+          out = rendre(cmd, profilRef.current, { setP: setProfil, setLang }, c);
         }
         setEntrees((e) => [...e, { id: idRef.current++, cmd, out }]);
       }
       setFrappe(null);
       occupe.current = false;
     },
-    [setProfil],
+    // c yalnız dile bağlı; dil değişince sayfa yeniden yüklenir
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [setProfil, setLang, lang],
   );
 
   const suivante = useCallback(() => {
@@ -546,7 +645,7 @@ export default function Terminal({ profilInitial }: { profilInitial: Profil }) {
     [suivante],
   );
 
-  // Frappe lettre par lettre
+  // Harf harf yazma
   useEffect(() => {
     if (!frappe) return;
     if (frappe.n < frappe.cmd.length) {
@@ -557,32 +656,32 @@ export default function Terminal({ profilInitial }: { profilInitial: Profil }) {
     return () => clearTimeout(t);
   }, [frappe, terminer]);
 
-  // Commande suivante dans la file
+  // Sıradaki komut
   useEffect(() => {
     if (!frappe) suivante();
   }, [entrees, frappe, suivante]);
 
-  // Focus sur ordinateur quand le terminal attend une commande (pas sur mobile : clavier)
+  // Bilgisayarda komut beklerken odak (telefonda klavye açılmasın)
   useEffect(() => {
     if (!frappe && file.current.length === 0 && window.matchMedia("(pointer: fine)").matches) {
       champ.current?.focus({ preventScroll: true });
     }
   }, [frappe, entrees]);
 
-  // Défilement vers le bas
+  // En alta kaydır
   useEffect(() => {
     const el = corps.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [entrees, frappe]);
 
-  // Ouverture de la fenêtre puis séquence d'accueil
+  // Pencere açılışı ve karşılama komutları
   useEffect(() => {
     reduit.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const t1 = setTimeout(() => setOuvert(true), reduit.current ? 0 : 60);
     const t2 = setTimeout(
       () => {
-        if (profilInitial === "it") file.current.push({ cmd: "profil it", anime: false });
-        ACCUEIL.forEach((c) => file.current.push({ cmd: c, anime: true }));
+        if (profilInitial === "it") file.current.push({ cmd: n.profil("it"), anime: false });
+        ["whoami", n.profilTxt, "help"].forEach((x) => file.current.push({ cmd: x, anime: true }));
         suivante();
       },
       reduit.current ? 0 : 650,
@@ -594,7 +693,7 @@ export default function Terminal({ profilInitial }: { profilInitial: Profil }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Passer l'animation : tout ce qui reste s'affiche d'un coup
+  // Animasyonu atla: kalan her şey bir anda görünür
   const passer = () => {
     if (!frappe && file.current.length === 0) return;
     rapide.current = true;
@@ -603,7 +702,7 @@ export default function Terminal({ profilInitial }: { profilInitial: Profil }) {
 
   const anime = frappe !== null || file.current.length > 0;
 
-  // Animasyon sırasında Esc ya da Entrée: hepsini atla
+  // Animasyon sırasında Esc ya da Enter: hepsini atla
   const passerRef = useRef(passer);
   passerRef.current = passer;
   useEffect(() => {
@@ -629,7 +728,7 @@ export default function Terminal({ profilInitial }: { profilInitial: Profil }) {
       valider();
     } else if (e.key === "Tab") {
       e.preventDefault();
-      setSaisie((v) => completer(v));
+      setSaisie((v) => completer(v, c));
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       if (histoPos.current < histo.current.length - 1) histoPos.current++;
@@ -648,12 +747,15 @@ export default function Terminal({ profilInitial }: { profilInitial: Profil }) {
 
   const invite = (
     <span className="shrink-0 whitespace-pre">
-      <G>{identite.nomAscii}@liege</G>
+      <G>{c.identite.nomAscii}@liege</G>
       <M>:</M>
       <span className="text-[var(--blue)]">~</span>
       <M>$ </M>
     </span>
   );
+
+  const raccourcis = ["whoami", n.projets, "git log", n.competences, "ls cv", "contact", "help"];
+  const q = profil === "it" ? "?p=it" : "";
 
   return (
     <ExecCtx.Provider value={exec}>
@@ -663,30 +765,46 @@ export default function Terminal({ profilInitial }: { profilInitial: Profil }) {
             ouvert ? "scale-100 opacity-100" : "scale-95 opacity-0"
           }`}
         >
-          {/* barre de titre */}
+          {/* başlık çubuğu */}
           <div className="flex items-center gap-3 border-b border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-xs">
-            <div className="flex gap-1.5" aria-hidden="true">
+            <div className="hidden gap-1.5 sm:flex" aria-hidden="true">
               <span className="h-3 w-3 rounded-full bg-[#ff5f57]" />
               <span className="h-3 w-3 rounded-full bg-[#febc2e]" />
               <span className="h-3 w-3 rounded-full bg-[#28c840]" />
             </div>
             <div className="flex-1 truncate text-center text-[var(--muted)]">
-              {identite.nomAscii}@liege: ~ — profil {profil}
+              {c.identite.nomAscii}@liege: ~ — {c.ui.profil} {profil}
             </div>
             {anime && (
               <button onClick={passer} className="shrink-0 text-[var(--muted)] hover:text-[var(--fg)]">
-                passer ⏭
+                {c.ui.passer} ⏭
               </button>
             )}
+            <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label="Language">
+              {LANGS.map((l) => (
+                <Link
+                  key={l}
+                  href={chemin(l, "/") + q}
+                  hrefLang={l}
+                  aria-current={l === lang ? "true" : undefined}
+                  className={`rounded px-1.5 py-0.5 uppercase ${
+                    l === lang ? "bg-white/10 text-[var(--fg)]" : "text-[var(--muted)] hover:text-[var(--fg)]"
+                  }`}
+                >
+                  {l}
+                </Link>
+              ))}
+            </div>
             <Link
-              href={`/classique${profil === "it" ? "?p=it" : ""}`}
+              href={chemin(lang, "/classique") + q}
               className="shrink-0 rounded-md bg-[var(--green)] px-3 py-1.5 font-sans text-xs font-semibold text-[var(--bg)] shadow-sm transition hover:brightness-110 sm:text-sm"
             >
-              <span aria-hidden="true">☰ </span>Vue classique
+              <span aria-hidden="true">☰ </span>
+              {c.ui.vueClassique}
             </Link>
           </div>
 
-          {/* contenu */}
+          {/* içerik */}
           <div
             ref={corps}
             onClick={() => {
@@ -696,7 +814,7 @@ export default function Terminal({ profilInitial }: { profilInitial: Profil }) {
             aria-live="polite"
           >
             <div className="mb-3 text-[var(--muted)] text-xs">
-              Last login: {new Date().toLocaleDateString("fr-BE")} on ttys001 · Bienvenue sur le portfolio de {identite.nom}.
+              Last login: {new Date().toLocaleDateString(DATE_LOCALE[lang])} on ttys001 · {c.ui.bienvenue(c.identite.nom)}
             </div>
 
             {entrees.map((e) => (
@@ -726,32 +844,32 @@ export default function Terminal({ profilInitial }: { profilInitial: Profil }) {
                   autoComplete="off"
                   autoCorrect="off"
                   spellCheck={false}
-                  aria-label="Commande"
-                  placeholder={entrees.length > 0 && !saisie ? "tapez une commande ou cliquez…" : ""}
+                  aria-label="Command"
+                  placeholder={entrees.length > 0 && !saisie ? c.ui.placeholder : ""}
                   className="min-w-0 flex-1 bg-transparent text-[var(--fg)] caret-[var(--green)] outline-none placeholder:text-[var(--muted)]/50"
                 />
               </div>
             )}
           </div>
 
-          {/* raccourcis cliquables */}
+          {/* tıklanabilir kısayollar */}
           <div className="flex gap-2 overflow-x-auto border-t border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-xs">
-            {RACCOURCIS.map((c) => (
+            {raccourcis.map((x) => (
               <button
-                key={c}
+                key={x}
                 type="button"
-                onClick={() => exec(c)}
+                onClick={() => exec(x)}
                 className="shrink-0 rounded border border-[var(--line)] px-2.5 py-1 text-[var(--muted)] hover:border-[var(--green)] hover:text-[var(--green)]"
               >
-                {c}
+                {x}
               </button>
             ))}
             <button
               type="button"
-              onClick={() => exec(profil === "data" ? "profil it" : "profil data")}
+              onClick={() => exec(n.profil(profil === "data" ? "it" : "data"))}
               className="shrink-0 rounded border border-[var(--line)] px-2.5 py-1 text-[var(--yellow)] hover:border-[var(--yellow)]"
             >
-              profil {profil === "data" ? "it" : "data"}
+              {n.profil(profil === "data" ? "it" : "data")}
             </button>
           </div>
         </div>

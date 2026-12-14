@@ -1,20 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Rich from "@/components/Rich";
-import {
-  PROFILS,
-  type Profil,
-  chiffres,
-  competences,
-  experiences,
-  formation,
-  identite,
-  langues,
-  pour,
-  profilTexte,
-  projetsPersoCV,
-  titres,
-} from "@/content/profile";
+import { PROFILS, type Profil, contenu, pour } from "@/content/profile";
 import { icones } from "./icones";
 import s from "./cv.module.css";
 
@@ -37,6 +24,8 @@ export default async function CvPage({ params }: { params: Promise<{ profil: str
   const { profil } = await params;
   if (!PROFILS.includes(profil as Profil)) notFound();
   const p = profil as Profil;
+  // CV'ler yalnız Fransızca
+  const { chiffres, competences, experiences, formation, identite, langues, profilTexte, projetsPersoCV, titres } = contenu("fr");
   const t = titres[p];
   const perso = projetsPersoCV[p];
 

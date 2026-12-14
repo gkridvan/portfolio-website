@@ -1,21 +1,8 @@
+import { langOu404 } from "@/lib/lang";
 import Link from "next/link";
 import Prompt from "@/components/Prompt";
 import Rich from "@/components/Rich";
-import {
-  PROFILS,
-  type Profil,
-  chiffres,
-  competences,
-  cvFichiers,
-  experiences,
-  formation,
-  identite,
-  langues,
-  pour,
-  profilTexte,
-  projets,
-  titres,
-} from "@/content/profile";
+import { PROFILS, type Lang, type Profil, chemin, contenu, pour } from "@/content/profile";
 
 function hash(s: string) {
   let h = 5381;
@@ -24,18 +11,24 @@ function hash(s: string) {
 }
 
 const statutCouleur: Record<string, string> = {
-  "en ligne": "text-[var(--green)]",
-  "en production": "text-[var(--green)]",
-  "en cours": "text-[var(--yellow)]",
-  terminé: "text-[var(--muted)]",
+  live: "text-[var(--green)]",
+  prod: "text-[var(--green)]",
+  wip: "text-[var(--yellow)]",
+  done: "text-[var(--muted)]",
 };
 
-export default async function Home({
+export default async function Classique({
+  params,
   searchParams,
 }: {
+  params: Promise<{ lang: string }>;
   searchParams: Promise<{ p?: string }>;
 }) {
+  const lang = langOu404((await params).lang);
   const { p: brut } = await searchParams;
+  const { chiffres, competences, cvFichiers, experiences, formation, identite, langues, profilTexte, projets, titres, ui } = contenu(lang);
+  const tc = ui.terminal.cmd;
+  const base = chemin(lang, "/classique");
   const p: Profil = brut === "it" ? "it" : "data";
   const t = titres[p];
   const liste = projets.filter((x) => x.profils.includes(p));
@@ -54,11 +47,11 @@ export default async function Home({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-sm" role="group" aria-label="Profil">
-          <span className="text-[var(--muted)]">--profil=</span>
+          <span className="text-[var(--muted)]">--{ui.profil}=</span>
           {PROFILS.map((x) => (
             <Link
               key={x}
-              href={x === "data" ? "/classique" : `/classique?p=${x}`}
+              href={x === "data" ? base : `${base}?p=${x}`}
               scroll={false}
               aria-current={x === p ? "true" : undefined}
               className={`rounded border px-3 py-1 ${
@@ -67,12 +60,12 @@ export default async function Home({
                   : "border-[var(--line)] text-[var(--muted)] hover:text-[var(--fg)]"
               }`}
             >
-              {x === "data" ? "data & bi" : "gestion it"}
+              {ui.profilLabel[x]}
             </Link>
           ))}
         </div>
 
-        <Prompt cmd="cat profil.txt" as="p" />
+        <Prompt cmd={`cat ${tc.profilTxt}`} as="p" />
         <p className="prose-sans max-w-3xl text-[15px] leading-relaxed text-[var(--fg)]">
           <Rich text={profilTexte[p]} strongClass="text-white font-semibold" />
         </p>
@@ -89,17 +82,17 @@ export default async function Home({
 
       {/* projets */}
       <section className="space-y-5">
-        <Prompt cmd={`ls projets/ --profil=${p}`} id="projets" />
+        <Prompt cmd={`ls ${tc.projets}/ --${ui.profil}=${p}`} id="projets" />
         <div className="grid gap-4 sm:grid-cols-2">
           {liste.map((x) => (
             <Link
               key={x.slug}
-              href={`/projets/${x.slug}${p === "it" ? "?p=it" : ""}`}
+              href={chemin(lang, `/projets/${x.slug}`) + (p === "it" ? "?p=it" : "")}
               className="group flex flex-col rounded border border-[var(--line)] bg-[var(--panel)] p-4 transition-colors hover:border-[var(--green)]"
             >
               <div className="flex items-baseline justify-between gap-3 text-xs text-[var(--muted)]">
                 <span>drwxr-xr-x {x.annee}</span>
-                {x.statut && <span className={statutCouleur[x.statut]}>● {x.statut}</span>}
+                {x.statut && <span className={statutCouleur[x.statut]}>● {ui.statuts[x.statut]}</span>}
               </div>
               <h3 className="mt-2 text-lg font-semibold text-[var(--blue)] group-hover:underline">{x.titre}/</h3>
               <p className="prose-sans mt-1 flex-1 text-sm leading-relaxed text-[var(--fg)]">{x.resume}</p>
@@ -147,7 +140,7 @@ export default async function Home({
 
       {/* compétences */}
       <section className="space-y-5">
-        <Prompt cmd="cat competences.json" id="competences" />
+        <Prompt cmd={`cat ${tc.competencesJson}`} id="competences" />
         <pre className="overflow-x-auto rounded border border-[var(--line)] bg-[var(--panel)] p-4 text-sm leading-relaxed whitespace-pre-wrap">
           <span className="text-[var(--muted)]">{"{"}</span>
           {"\n"}
@@ -171,7 +164,7 @@ export default async function Home({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded border border-[var(--line)] p-4">
-            <div className="mb-3 text-sm text-[var(--muted)]"># langues</div>
+            <div className="mb-3 text-sm text-[var(--muted)]"># {ui.sections.langues}</div>
             <ul className="space-y-2 text-sm">
               {langues.map((l) => (
                 <li key={l.langue}>
@@ -187,7 +180,7 @@ export default async function Home({
             </ul>
           </div>
           <div className="rounded border border-[var(--line)] p-4">
-            <div className="mb-3 text-sm text-[var(--muted)]"># formation</div>
+            <div className="mb-3 text-sm text-[var(--muted)]"># {ui.sections.formation}</div>
             <ul className="space-y-3 text-sm">
               {formation.map((f) => (
                 <li key={f.titre}>
@@ -215,7 +208,7 @@ export default async function Home({
             >
               <span>
                 <span className="text-[var(--blue)]">{cvFichiers[x].fichier.split("/").pop()}</span>
-                <span className="block text-xs text-[var(--muted)]">{cvFichiers[x].label} · PDF · FR</span>
+                <span className="block text-xs text-[var(--muted)]">{cvFichiers[x].label} · {ui.cvNote}</span>
               </span>
               <span className="text-[var(--green)]">↓</span>
             </a>
@@ -228,25 +221,25 @@ export default async function Home({
         <Prompt cmd="contact --list" id="contact" />
         <ul className="space-y-2 text-sm sm:text-base">
           <li>
-            <span className="inline-block w-24 text-[var(--muted)]">email</span>
+            <span className="inline-block w-24 text-[var(--muted)]">{ui.contact.email}</span>
             <a className="text-[var(--blue)] hover:underline" href={`mailto:${identite.email}`}>
               {identite.email}
             </a>
           </li>
           <li>
-            <span className="inline-block w-24 text-[var(--muted)]">linkedin</span>
+            <span className="inline-block w-24 text-[var(--muted)]">{ui.contact.linkedin}</span>
             <a className="text-[var(--blue)] hover:underline" href={identite.linkedin}>
               {identite.linkedin.replace("https://www.", "").replace(/\/$/, "")}
             </a>
           </li>
           <li>
-            <span className="inline-block w-24 text-[var(--muted)]">github</span>
+            <span className="inline-block w-24 text-[var(--muted)]">{ui.contact.github}</span>
             <a className="text-[var(--blue)] hover:underline" href={identite.github}>
               {identite.github.replace("https://", "")}
             </a>
           </li>
           <li>
-            <span className="inline-block w-24 text-[var(--muted)]">lieu</span>
+            <span className="inline-block w-24 text-[var(--muted)]">{ui.contact.lieu}</span>
             {identite.ville} · {identite.permis}
           </li>
         </ul>
