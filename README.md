@@ -1,138 +1,68 @@
-# Portfolio Website
+# Portföy sitesi · ridvan-gok.eu
 
-A modern, interactive portfolio website built with Next.js, featuring dynamic animations, responsive design, and a unique hexagonal navigation system.
+Kişisel iş başvuruları için portföy ve CV kaynağı. TecnoFlow değildir (kişisel iş).
+Tarz: ana sayfa animasyonlu, etkileşimli bir terminal (yazılabilir + çıktılar tıklanabilir). Terminal istemeyenler için `/classique`. İçerik Fransızca. Next.js 15 + Tailwind, Vercel'de yayında.
 
-## Features
+## Tek kaynak
 
-- **Modern UI/UX**: Clean, professional design with smooth animations and transitions
-- **Hexagonal Navigation**: Unique gradient-filled hexagonal menu system with hover effects
-- **Particle Background**: Interactive particle animation system for visual appeal
-- **Fully Responsive**: Optimized for desktop, tablet, and mobile devices
-- **TypeScript**: Type-safe development with full TypeScript support
-- **CSS Modules**: Component-scoped styling for maintainability
-- **Performance Optimized**: Built with Next.js for fast loading and optimal performance
+Bütün içerik **`content/profile.ts`** dosyasında: kimlik, iki profil (`data`, `it`), deneyimler,
+projeler, yetenekler, diller, eğitim. Site ve iki CV buradan üretilir. Başka yerde metin düzenleme.
 
-## Tech Stack
+- Profile göre değişen metinler `{ data: ..., it: ... }` biçiminde yazılır; aynıysa düz metin.
+- `**kalın**` işareti desteklenir.
+- Telefon yalnız CV PDF'inde görünür, sitede yoktur.
 
-- **Framework**: Next.js 15.1.0
-- **Language**: TypeScript 5
-- **UI Library**: React 19.0.0
-- **Styling**: Tailwind CSS 3.4.1 + CSS Modules
-- **Animations**: TSParticles for background effects
-- **Build Tool**: Next.js with Turbopack
+## Sayfalar
 
-## Getting Started
+| Yol | Ne |
+|---|---|
+| `/` | Terminal (`components/Terminal.tsx`), Data & BI profili. Açılışta whoami → profil → help yazılır; Esc/Entrée/"passer" atlatır |
+| `/?p=it` | Terminal, Gestion IT profili (IT CV'sindeki site bağlantısı buraya gider) |
+| `/classique` | Aynı içerik, terminalsiz düz sayfa (`?p=it` de çalışır). Terminalin başlığındaki yeşil "Vue classique" düğmesi buraya, buradaki "Vue terminal" düğmesi terminale götürür |
+| `/projets/<slug>` | Proje ayrıntısı |
+| `/cv-a4/data`, `/cv-a4/it` | CV'nin A4 baskı sayfası (yalnız PDF üretmek için, arama motorlarına kapalı) |
+| `/cv/*.pdf` | İndirilebilir CV'ler (`public/cv/`) |
 
-### Prerequisites
+## Terminal komutları
 
-- Node.js 20.x or higher
-- npm or yarn package manager
+Komutların listesi ve çıktıları `components/Terminal.tsx` içindeki `rendre()` fonksiyonunda; yardım listesi `AIDE`, alt çubuk `RACCOURCIS`.
+Yeni komut: `rendre()`'ye bir `case` ekle, gerekirse `AIDE` ve `NOMS` (Tab tamamlama) listelerine de.
+Tıklanabilir çıktı için `<Cmd c="komut">metin</Cmd>` kullan.
 
-### Installation
+## Saldırı tuzağı ("naughty")
 
-1. Clone the repository:
-```bash
-git clone https://github.com/gkridvan/portfolio-website.git
-cd portfolio-website
-```
+Terminale bilinen bir saldırı yazılırsa (SQL injection, XSS, komut enjeksiyonu, path traversal, Log4Shell, prompt injection, rm -rf, fork bomb, nmap/sqlmap, ünlü CVE'ler…) çalışmaz; pencere sarsılır, ASCII meme + "NAUGHTY" + esprili mesaj çıkar, deneme sayacı ve rütbe artar, 3. denemede CV/iletişim önerilir.
 
-2. Install dependencies:
+- Liste: `content/naughty.ts` (`PIEGES`, kategori başına imza listesi ve mesaj; meme'ler `ARTS`). İlk eşleşen kategori kazanır.
+- Test: `npm run test:naughty` → saldırılar yakalanıyor mu, normal komutlarda yanlış alarm var mı.
+- Bu bir şaka katmanıdır, koruma değildir: girdi zaten hiçbir yerde çalıştırılmaz, yalnız metin olarak gösterilir.
+- Gerçek koruma `next.config.ts` içindeki güvenlik başlıkları (CSP, X-Frame-Options, HSTS, nosniff, Referrer/Permissions-Policy). Çerçeve yasağı yalnız üretimde; geliştirmede kapalı ki önizleme paneli açabilsin.
+
+## Komutlar
+
 ```bash
 npm install
-```
-
-3. Run the development server:
-```bash
-npm run dev
-```
-
-4. Open [http://localhost:3000](http://localhost:3000) in your browser to see the result.
-
-### Build for Production
-
-```bash
+npm run dev            # http://localhost:3000
 npm run build
-npm start
 ```
 
-## Project Structure
+`npm run dev` derlemeyi `.next-dev`, `npm run build` ise `.next` klasörüne yazar. Böylece ikisi aynı anda çalışabilir. "Cannot find module ./NNN.js" hatası görürsen: sunucuyu durdur, `.next-dev` klasörünü sil, yeniden başlat.
 
-```
-portfolio-website/
-├── app/                      # Next.js app directory
-│   ├── page.tsx             # Home page
-│   ├── about/               # About page
-│   ├── projects/            # Projects page
-│   ├── contact/             # Contact page
-│   ├── layout.tsx           # Root layout
-│   └── globals.css          # Global styles
-├── components/              # React components
-│   ├── backgrounds/         # Background effects
-│   ├── sections/            # Page sections
-│   └── ui/                  # UI components
-│       ├── HexagonMenu.tsx  # Hexagonal navigation
-│       ├── ProjectCard.tsx  # Project display cards
-│       ├── SocialIcons.tsx  # Social media icons
-│       └── AnimatedButton.tsx
-├── public/                  # Static assets
-└── package.json            # Dependencies
-```
+### CV'leri yenilemek
 
-## Key Components
+1. `content/profile.ts`'yi düzenle.
+2. `npm run dev` çalışırken başka terminalde: `npm run cv`
+   (port farklıysa `CV_BASE=http://localhost:3005 npm run cv`).
+3. PDF'ler `public/cv/` içine yazılır ve `..\ben\01_cv\guncel\` klasörüne de kopyalanır.
+4. Edge ya da Chrome gerekir (headless baskı). CV tek sayfaya sığmazsa PDF 2 sayfa olur: PDF'i açıp kontrol et.
 
-### Hexagon Menu
-A unique navigation system using CSS clip-path with gradient backgrounds:
-- Red to Pink gradient (About)
-- Blue to Purple gradient (Projects)
-- Purple to Cyan gradient (Contact)
+## Yayın
 
-### Project Cards
-Interactive cards with 3D hover effects and smooth transitions.
+`main` dalına push → Vercel → ridvan-gok.eu (canlı). Push'tan önce sor.
+Repo: `github.com/gkridvan/portfolio-website` (private).
 
-### Particle Background
-Dynamic particle system using TSParticles for engaging visual effects.
+## Bağlantılar
 
-## Customization
-
-### Colors
-Main color palette is defined in `app/globals.css`:
-- Background: `#0c0f15`
-- Primary Red: `#ff0037`
-- Primary Blue: `#1f387e`
-- Primary Purple: `#5D41DE`
-
-### Content
-Edit the following files to update content:
-- `app/page.tsx` - Home page content
-- `components/sections/About.tsx` - About section
-- `components/sections/Projects.tsx` - Projects section
-- `components/sections/Contact.tsx` - Contact information
-
-## Browser Support
-
-- Chrome/Edge (latest)
-- Firefox (latest)
-- Safari (latest)
-- Mobile browsers (iOS Safari, Chrome Mobile)
-
-## Performance
-
-- Lighthouse Score: 90+ (Performance)
-- First Contentful Paint: < 1.5s
-- Time to Interactive: < 3.5s
-
-## License
-
-This project is open source and available for personal and commercial use.
-
-## Author
-
-**Ridvan Gok**
-- Data Analyst | Frontend Developer | AI Enthusiast
-- GitHub: [@gkridvan](https://github.com/gkridvan)
-
-## Acknowledgments
-
-- Next.js team for the amazing framework
-- TSParticles for the particle system
-- Tailwind CSS for the utility-first CSS framework
+- CV klasörü: `C:\Users\Win\Desktop\personal\ben\01_cv` (`guncel/`, eski sürümler `eski/`,
+  eski HTML kaynakları `guncel/kaynak/` artık yedek; yeni kaynak bu repo).
+- Geçmiş: `LOG.md`

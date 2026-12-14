@@ -1,0 +1,85 @@
+/* ben/01_cv/guncel/kaynak/cv_modern_*.html tasarımının aynısı */
+.root {
+  --side: #12263f;
+  --side-text: #dbe4ef;
+  --side-muted: #8fa3bb;
+  --accent: #2f80ed;
+  --ink: #1d2733;
+  --muted: #5b6878;
+  --line: #e3e8ee;
+  width: 210mm;
+  height: 297mm;
+  margin: 0 auto;
+  background: #fff;
+  font-family: "Segoe UI", "Calibri", Arial, sans-serif;
+  color: var(--ink);
+  font-size: 9.3pt;
+  line-height: 1.42;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  display: grid;
+  grid-template-columns: 66mm 1fr;
+  overflow: hidden;
+}
+.root * { box-sizing: border-box; margin: 0; padding: 0; }
+
+.aside { background: var(--side); color: var(--side-text); padding: 13mm 7.5mm 10mm 9mm; }
+.name { white-space: nowrap; font-size: 21pt; font-weight: 700; line-height: 1.05; color: #fff; letter-spacing: -0.3px; }
+.headline { margin-top: 3mm; font-size: 10pt; font-weight: 600; color: #7fb2ff; }
+.headline span { display: block; color: var(--side-muted); font-weight: 400; font-size: 9pt; }
+.aside h2 {
+  margin: 5.6mm 0 2.4mm; font-size: 8.4pt; font-weight: 700; text-transform: uppercase;
+  color: #fff; padding-bottom: 1.4mm; border-bottom: 1px solid rgba(255,255,255,.18);
+}
+.it .aside h2 { margin: 4.6mm 0 2.2mm; }
+.contact li { list-style: none; display: flex; gap: 2.2mm; align-items: flex-start; margin-bottom: 1.8mm; font-size: 8.6pt; word-break: break-word; }
+.contact svg { flex: 0 0 auto; width: 3.4mm; height: 3.4mm; margin-top: .45mm; fill: #7fb2ff; }
+.contact a { color: var(--side-text); text-decoration: none; }
+.skillGroup { margin-bottom: 2.1mm; }
+.skillGroup b { display: block; font-size: 8.2pt; color: var(--side-muted); font-weight: 600; margin-bottom: 1.1mm; }
+.tags { display: flex; flex-wrap: wrap; gap: 1.2mm; }
+.tags span { background: rgba(127,178,255,.14); color: #e8f0fb; border-radius: 1.2mm; padding: .5mm 1.8mm; font-size: 7.9pt; }
+.lang { margin-bottom: 1.5mm; font-size: 8.6pt; }
+.lang .row { display: flex; justify-content: space-between; }
+.lang .row em { font-style: normal; color: var(--side-muted); }
+.bar { height: 1.3mm; background: rgba(255,255,255,.14); border-radius: 1mm; margin-top: .9mm; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 1mm; }
+.edu { margin-bottom: 1.8mm; font-size: 8.5pt; line-height: 1.3; }
+.edu b { color: #fff; font-weight: 600; display: block; }
+.edu small { color: var(--side-muted); font-size: 7.9pt; }
+
+.main { padding: 13mm 11mm 10mm 9mm; }
+.main h2 {
+  display: flex; align-items: center; gap: 2.5mm;
+  font-size: 10pt; font-weight: 700; text-transform: uppercase; color: var(--side);
+  margin: 0 0 3mm;
+}
+.main h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.main section + section { margin-top: 6mm; }
+.it .main section + section { margin-top: 5mm; }
+.profile { color: #344150; font-size: 9.4pt; }
+.profile strong { color: var(--ink); }
+
+.timeline { position: relative; padding-left: 5mm; }
+.timeline::before { content: ""; position: absolute; left: 1mm; top: 1.5mm; bottom: 1mm; width: 1px; background: var(--line); }
+.job { position: relative; }
+.job + .job { margin-top: 5mm; }
+.job::before {
+  content: ""; position: absolute; left: -5.15mm; top: 1.3mm; width: 2.3mm; height: 2.3mm;
+  border-radius: 50%; background: #fff; border: .55mm solid var(--accent);
+}
+.job.current::before { background: var(--accent); }
+.jobHead { display: flex; justify-content: space-between; align-items: baseline; gap: 3mm; }
+.jobTitle { font-size: 10.4pt; font-weight: 700; color: var(--ink); }
+.dates { flex: 0 0 auto; font-size: 8.2pt; font-weight: 600; color: var(--accent); background: #edf4fe; border-radius: 1.2mm; padding: .3mm 1.8mm; }
+.org { color: var(--muted); font-size: 8.8pt; margin: .4mm 0 1.6mm; }
+.org strong { color: #34414f; font-weight: 600; }
+.job ul, .projects ul { padding-left: 3.6mm; list-style: disc; }
+.job li, .projects li { margin-bottom: .9mm; color: #2c3845; }
+.job li::marker, .projects li::marker { color: var(--accent); }
+.job li strong, .projects li strong { color: var(--ink); font-weight: 600; }
+
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.5mm; margin: 0 0 3.5mm; }
+.kpi { border: 1px solid var(--line); border-radius: 1.6mm; padding: 1.8mm 2.2mm; }
+.kpi b { display: block; font-size: 13pt; line-height: 1.1; color: var(--side); }
+.kpi span { font-size: 7.6pt; color: var(--muted); line-height: 1.25; display: block; }
