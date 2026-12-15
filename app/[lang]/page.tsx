@@ -1,5 +1,6 @@
 import { langOu404 } from "@/lib/lang";
 import Terminal from "@/components/Terminal";
+import { cmdDepuisUrl } from "@/content/commandes";
 import { type Lang, chemin, contenu } from "@/content/profile";
 
 export default async function Home({
@@ -7,10 +8,10 @@ export default async function Home({
   searchParams,
 }: {
   params: Promise<{ lang: string }>;
-  searchParams: Promise<{ p?: string }>;
+  searchParams: Promise<{ p?: string; cmd?: string }>;
 }) {
   const lang = langOu404((await params).lang);
-  const { p } = await searchParams;
+  const { p, cmd } = await searchParams;
   const profil = p === "it" ? "it" : "data";
   const c = contenu(lang);
   const classique = chemin(lang, "/classique");
@@ -34,7 +35,7 @@ export default async function Home({
           .
         </p>
       </noscript>
-      <Terminal key={lang} lang={lang} profilInitial={profil} />
+      <Terminal key={lang} lang={lang} profilInitial={profil} cmdInitial={cmdDepuisUrl(cmd)} />
     </main>
   );
 }

@@ -31,10 +31,20 @@ Dil: Fransızca adresler önektsiz (`/`, `/classique`); İngilizce ve Felemenkç
 
 ## Terminal komutları
 
-Komutların listesi ve çıktıları `components/Terminal.tsx` içindeki `rendre()` fonksiyonunda; yardım listesi `aide()`, Tab tamamlama `completer()`.
-Komut adları dile göre gösterilir (FR: `ls projets`, `cat profil.txt`; EN/NL: `ls projects`, `cat profile.txt`) ama `ALIAS` sayesinde her iki biçim de her dilde çalışır.
-Yeni komut: `rendre()`'ye bir `case`, yardım metnini üç dil dosyasına (`ui.terminal.aide`) ekle.
-Tıklanabilir çıktı için `<Cmd c="komut">metin</Cmd>` kullan.
+- Çıktılar: `components/Terminal.tsx` içindeki `rendre()`.
+- React'ten bağımsız mantık: `content/commandes.ts`. Burada bilinen komutlar (`CONNUS`), takma adlar (`ALIAS`), ayrıştırma (`analyser`), yazım hatası önerisi (`suggerer`), Tab tamamlama (`completer`, birden fazla eşleşmede liste gösterir), yardım listesi (`aide`) ve alt çubuk kısayolları (`raccourcis`) var.
+- Komut adları dile göre gösterilir (FR: `ls projets`, `cat profil.txt`; EN/NL: `ls projects`, `cat profile.txt`). Takma adlar sayesinde her biçim her dilde çalışır.
+- Komutlar: `neofetch` (açılış ekranı, tek ekranda özet), `whoami`, `cat`, `ls`, `cd`, `pwd`, `tree`, `history`, `date`, `echo`, `man ridvan`, `git log`, `contact`, `profil`, `lang`, `clear`. Sürprizler: `sudo hire ridvan`, `coffee`.
+- **Doğrudan bağlantı:** `ridvan-gok.eu/?cmd=<komut>` terminali o komutla açar. Örnekler: `/?cmd=ls%20projets`, `/en?cmd=cat%20projects%2Fdashboards-msf&p=data`. Başvuru mektuplarında ilgili projeye bağlantı vermek için kullan. Her projenin çıktısında "lien direct" bağlantısı var.
+- Yeni komut eklemek için: `rendre()`'ye bir `case` yaz, adını `CONNUS`'a ekle, metinlerini üç dil dosyasına (`ui.terminal`) koy.
+- Tıklanabilir çıktı için `<Cmd c="komut">metin</Cmd>` kullan.
+- Test: `npm run test:commandes`. Üç dilde görünen her komutun tanındığını, önerileri, tamamlamayı ve normal komutların tuzağa takılmadığını kontrol eder. `npm test` iki testi birlikte çalıştırır.
+
+## Proje görselleri, önizleme kartı, istatistik
+
+- Proje ekran görüntüleri `public/projets/` altında durur, `profile.ts`'teki projeye `image` alanıyla bağlanır. Şu an yalnız `site-tecnoflow.png` var (tecnoflow.be, başsız Edge ile 1280×800). Müşteri verisi içeren ekranlar (Odoo) ve iç fiyat formülü (fiyat aracı) konmaz.
+- LinkedIn / e-posta önizleme kartı: `app/[lang]/opengraph-image.tsx`, dile göre 1200×630.
+- Ziyaret istatistiği: `@vercel/analytics`, çerezsiz. Vercel panelinde projenin **Analytics** sekmesinden bir kez açılması gerekir.
 
 ## Saldırı tuzağı ("naughty")
 
@@ -53,7 +63,7 @@ npm run dev            # http://localhost:3000
 npm run build
 ```
 
-`npm run dev` derlemeyi `.next-dev`, `npm run build` ise `.next` klasörüne yazar. Böylece ikisi aynı anda çalışabilir. "Cannot find module ./NNN.js" hatası görürsen: sunucuyu durdur, `.next-dev` klasörünü sil, yeniden başlat.
+`npm run dev` derlemeyi `.next-dev`, `npm run build` ise `.next` klasörüne yazar. Böylece ikisi aynı anda çalışabilir. "Cannot find module ./NNN.js" hatası görürsen: sunucuyu durdur, `.next-dev` klasörünü sil, yeniden başlat. `next dev`, `tsconfig.json`'a `.next-dev/types` satırını kendisi ekler; bayat tipler derlemeyi bozmasın diye `prebuild` bu klasörü her derlemeden önce siler.
 
 ### CV'leri yenilemek
 

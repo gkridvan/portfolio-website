@@ -216,7 +216,7 @@ export const PIEGES: Piege[] = [
       i("\\bprintenv\\b|^env$"),
       i("\\b(api[_-]?key|secret|token|password|passwd|credentials)\\b"),
       i("\\.htpasswd|\\.htaccess|wp-config\\.php|web\\.config"),
-      i("\\bhistory\\b"),
+      i("\\.(bash|zsh|sh)_history\\b"),
       i("\\bls\\s+-la?\\b"),
     ],
     message: "Vous cherchez des secrets ? Règle n°1 : un secret n'arrive jamais dans le navigateur. Ici, tout est public… y compris mon envie de travailler avec vous.",

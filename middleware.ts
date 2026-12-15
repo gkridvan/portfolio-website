@@ -6,12 +6,13 @@ export function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   const m = pathname.match(/^\/(fr|en|nl)(\/|$)/);
 
-  if (m?.[1] === "fr") {
+  if (m?.[1] === "fr" && !pathname.includes("opengraph-image")) {
     const url = req.nextUrl.clone();
     url.pathname = pathname.slice(3) || "/";
     return NextResponse.redirect(url, 308);
   }
 
+  // /fr/opengraph-image önizleme görseli olduğu gibi sunulur
   if (m) return NextResponse.next();
 
   const url = req.nextUrl.clone();

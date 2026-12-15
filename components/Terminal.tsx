@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -12,6 +13,7 @@ import {
   type ReactNode,
 } from "react";
 import Rich from "@/components/Rich";
+import { aide, analyser, completer, estEmbauche, noms, raccourcis, suggerer } from "@/content/commandes";
 import { ARTS, type Piege, detecter, rang, texte } from "@/content/naughty";
 import { LANGS, PROFILS, type Contenu, type Lang, type Profil, chemin, contenu, pour } from "@/content/profile";
 
@@ -40,6 +42,7 @@ const G = ({ children }: { children: ReactNode }) => <span className="text-[var(
 const M = ({ children }: { children: ReactNode }) => <span className="text-[var(--muted)]">{children}</span>;
 const W = ({ children }: { children: ReactNode }) => <span className="text-white">{children}</span>;
 const Y = ({ children }: { children: ReactNode }) => <span className="text-[var(--yellow)]">{children}</span>;
+const B = ({ children }: { children: ReactNode }) => <span className="text-[var(--blue)]">{children}</span>;
 
 function hash(s: string) {
   let h = 5381;
@@ -47,75 +50,42 @@ function hash(s: string) {
   return (h >>> 0).toString(16).padStart(7, "0").slice(0, 7);
 }
 
+const DATE_LOCALE: Record<Lang, string> = { fr: "fr-BE", en: "en-GB", nl: "nl-BE" };
+
+const LOGO = String.raw`
+ ____   ____
+|  _ \ / ___|
+| |_) | |  _
+|  _ <| |_| |
+|_| \_\\____|
+`;
+
+const TASSE = String.raw`
+   ( (
+    ) )
+  ........
+  |      |]
+  \      /
+   '----'
+`;
+
 /* ------------------------------------------------------------------ */
 /* Komutlar                                                            */
 
-/** Komutun o dilde gösterilen biçimleri. */
-function noms(c: Contenu) {
-  const t = c.ui.terminal.cmd;
-  return {
-    profilTxt: `cat ${t.profilTxt}`,
-    competences: `cat ${t.competencesJson}`,
-    projets: `ls ${t.projets}`,
-    projet: (slug: string) => `cat ${t.projets}/${slug}`,
-    langues: t.langues,
-    formation: t.formation,
-    profil: (x: Profil) => `${t.profil} ${x}`,
-  };
+type Actions = { setP: (p: Profil) => void; setLang: (l: Lang) => void; historique: () => string[] };
+
+function lienDirect(c: Contenu, cmd: string, p: Profil) {
+  return `${chemin(c.lang, "/")}?cmd=${encodeURIComponent(cmd)}${p === "it" ? "&p=it" : ""}`;
 }
-
-function aide(c: Contenu): [string, string][] {
-  const a = c.ui.terminal.aide;
-  const n = noms(c);
-  return [
-    ["whoami", a.whoami],
-    [n.profilTxt, a.profilTxt],
-    [n.projets, a.projets],
-    ["git log", a.gitlog],
-    [n.competences, a.competences],
-    [n.langues, a.langues],
-    [n.formation, a.formation],
-    ["ls cv", a.cv],
-    ["contact", a.contact],
-    [n.profil("it"), a.profil],
-    [`lang ${c.lang === "en" ? "nl" : "en"}`, a.lang],
-    ["clear", a.clear],
-  ];
-}
-
-/** Fransızca ve İngilizce komut adlarının ikisi de her dilde çalışır. */
-const ALIAS: Record<string, string> = {
-  aide: "help",
-  about: "about",
-  projects: "projets",
-  languages: "langues",
-  education: "formation",
-  profile: "profil",
-  skills: "competences",
-  experience: "parcours",
-  classic: "classique",
-  language: "lang",
-  taal: "lang",
-  langue: "lang",
-};
-const FICHIERS: Record<string, string> = {
-  "profile.txt": "profil.txt",
-  "skills.json": "competences.json",
-};
-
-type Actions = { setP: (p: Profil) => void; setLang: (l: Lang) => void };
 
 function rendre(brut: string, p: Profil, act: Actions, c: Contenu): ReactNode {
-  const cmd = brut.trim().replace(/\s+/g, " ");
-  const [brutNom, ...args] = cmd.split(" ");
-  const nom = ALIAS[brutNom] ?? brutNom;
-  const brutArg = args.join(" ");
-  const arg = FICHIERS[brutArg] ?? brutArg.replace(/^projects(\/|$)/, "projets$1");
+  const { nom, brutNom, arg, brutArg } = analyser(brut);
   const { identite, titres, chiffres, profilTexte, projets, experiences, competences, langues, formation, cvFichiers, ui } =
     c;
   const t = ui.terminal;
   const n = noms(c);
   const r = (x: string) => rendre(x, p, act, c);
+  const liste = projets.filter((x) => x.profils.includes(p));
 
   switch (nom) {
     case "":
@@ -135,8 +105,56 @@ function rendre(brut: string, p: Profil, act: Actions, c: Contenu): ReactNode {
               </div>
             ))}
           </div>
+          <div className="mt-2">
+            <M>{t.aide.autres}</M>
+          </div>
         </div>
       );
+
+    case "neofetch": {
+      const ti = titres[p];
+      const lignes: [string, ReactNode][] = [
+        [t.nf.titre, ti.titre],
+        [t.nf.lieu, identite.ville],
+        [t.nf.profil, <Cmd key="p" c={n.profil(p === "data" ? "it" : "data")} className="text-[var(--fg)]">{ui.profilLabel[p]}</Cmd>],
+        [t.nf.langues, langues.map((l) => `${l.langue} ${l.niveau}`).join(", ")],
+        [t.nf.outils, competences[p].flatMap((g) => g.items).slice(0, 8).join(", ")],
+        [t.nf.projets, <Cmd key="pr" c={n.projets}>{`${liste.length} ${t.cmd.projets}/`}</Cmd>],
+        [
+          t.nf.contact,
+          <a key="m" href={`mailto:${identite.email}`} className="text-[var(--blue)] underline">
+            {identite.email}
+          </a>,
+        ],
+        ["cv", <Cmd key="cv" c="ls cv">{cvFichiers[p].label} · PDF</Cmd>],
+      ];
+      return (
+        <div className="flex flex-col gap-4 sm:flex-row">
+          <pre className="shrink-0 font-bold leading-tight text-[var(--green)]" aria-hidden="true">
+            {LOGO.replace(/^\n/, "")}
+          </pre>
+          <div className="min-w-0">
+            <div>
+              <G>{identite.nomAscii}</G>
+              <M>@</M>
+              <G>liege</G>
+            </div>
+            <M>{"-".repeat(12)}</M>
+            {lignes.map(([k, v]) => (
+              <div key={k} className="flex gap-2">
+                <span className="w-24 shrink-0 text-[var(--yellow)]">{k}</span>
+                <span className="min-w-0 prose-sans">{v}</span>
+              </div>
+            ))}
+            <div className="mt-2 flex gap-0" aria-hidden="true">
+              {["#30363d", "#f85149", "#3fb950", "#d29922", "#58a6ff", "#bc8cff", "#39c5cf", "#c9d1d9"].map((col) => (
+                <span key={col} className="h-3 w-6" style={{ background: col }} />
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
 
     case "whoami": {
       const ti = titres[p];
@@ -182,7 +200,8 @@ function rendre(brut: string, p: Profil, act: Actions, c: Contenu): ReactNode {
     }
 
     case "ls": {
-      if (arg === "" || arg === "~" || arg === ".") {
+      const a = arg.replace(/^-\w+\s*/, "");
+      if (a === "" || a === "~" || a === ".") {
         return (
           <div className="flex flex-wrap gap-x-6">
             <Cmd c={n.projets}>{t.cmd.projets}/</Cmd>
@@ -196,13 +215,129 @@ function rendre(brut: string, p: Profil, act: Actions, c: Contenu): ReactNode {
           </div>
         );
       }
-      if (arg.startsWith("projets")) return r("projets");
-      if (arg.startsWith("cv")) return r("cv");
+      if (a.startsWith("projets")) return r("projets");
+      if (a.startsWith("cv")) return r("cv");
       return <span>{t.lsErreur(brutArg)}</span>;
     }
 
-    case "projets": {
-      const liste = projets.filter((x) => x.profils.includes(p));
+    case "cd": {
+      if (["", "~", "..", "/", ".", "-"].includes(arg)) return null;
+      if (arg.replace(/\/$/, "") === "projets") return r("projets");
+      if (arg.replace(/\/$/, "") === "cv") return r("cv");
+      if (arg.startsWith("projets/")) return r(`open ${arg.slice(8).replace(/\/$/, "")}`);
+      return <span>{t.cdErreur(brutArg)}</span>;
+    }
+
+    case "pwd":
+      return <span>/home/{identite.nomAscii}</span>;
+
+    case "tree":
+      return (
+        <pre className="whitespace-pre-wrap leading-relaxed">
+          <B>~</B>
+          {"\n├── "}
+          <Cmd c={n.projets}>{t.cmd.projets}/</Cmd>
+          {liste.map((x, i) => (
+            <span key={x.slug}>
+              {"\n│   " + (i === liste.length - 1 ? "└── " : "├── ")}
+              <Cmd c={n.projet(x.slug)}>{x.slug}/</Cmd>
+            </span>
+          ))}
+          {"\n├── "}
+          <Cmd c="ls cv">cv/</Cmd>
+          {PROFILS.map((x, i) => (
+            <span key={x}>
+              {"\n│   " + (i === PROFILS.length - 1 ? "└── " : "├── ")}
+              <a href={cvFichiers[x].fichier} download className="text-[var(--fg)] underline">
+                {cvFichiers[x].fichier.split("/").pop()}
+              </a>
+            </span>
+          ))}
+          {"\n├── "}
+          <Cmd c={n.profilTxt} className="text-[var(--fg)]">{t.cmd.profilTxt}</Cmd>
+          {"\n└── "}
+          <Cmd c={n.competences} className="text-[var(--fg)]">{t.cmd.competencesJson}</Cmd>
+        </pre>
+      );
+
+    case "history": {
+      const h = act.historique();
+      return (
+        <div>
+          {h.map((x, i) => (
+            <div key={i} className="flex gap-3">
+              <M>{String(i + 1).padStart(4, " ")}</M>
+              <Cmd c={x} className="text-[var(--fg)]">{x}</Cmd>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    case "date":
+      return <span>{new Date().toLocaleString(DATE_LOCALE[c.lang], { dateStyle: "full", timeStyle: "short" })}</span>;
+
+    case "echo":
+      return <span className="whitespace-pre-wrap break-all">{brutArg}</span>;
+
+    case "man": {
+      if (arg === "ridvan" || arg === identite.nomAscii) {
+        return (
+          <div className="max-w-3xl space-y-2">
+            <div className="flex justify-between">
+              <span>RIDVAN(1)</span>
+              <M>User Commands</M>
+              <span>RIDVAN(1)</span>
+            </div>
+            <div>
+              <W>NAME</W>
+              <div className="pl-6">
+                ridvan — {titres[p].titre}
+              </div>
+            </div>
+            <div>
+              <W>SYNOPSIS</W>
+              <div className="pl-6">
+                ridvan [--{t.cmd.profil}=data|it] [--lang=fr|en|nl]
+              </div>
+            </div>
+            <div>
+              <W>DESCRIPTION</W>
+              <p className="prose-sans pl-6 leading-relaxed">
+                <Rich text={profilTexte[p]} strongClass="text-white font-semibold" />
+              </p>
+            </div>
+            <div>
+              <W>SEE ALSO</W>
+              <div className="flex flex-wrap gap-x-4 pl-6">
+                <Cmd c={n.projets} />
+                <Cmd c="git log" />
+                <Cmd c="ls cv" />
+                <Cmd c="contact" />
+              </div>
+            </div>
+          </div>
+        );
+      }
+      const d = aide(c).find(([k]) => k.split(" ")[0] === arg || k === arg);
+      if (d) {
+        return (
+          <div>
+            <W>NAME</W>
+            <div className="pl-6">
+              <Cmd c={d[0]} /> — {d[1]}
+            </div>
+          </div>
+        );
+      }
+      return (
+        <span>
+          {t.manQuoi} <Cmd c="man ridvan" />
+        </span>
+      );
+    }
+
+    case "projets":
       return (
         <div>
           <M>{t.projetsEntete(liste.length, p)}</M>
@@ -224,7 +359,6 @@ function rendre(brut: string, p: Profil, act: Actions, c: Contenu): ReactNode {
           </div>
         </div>
       );
-    }
 
     case "open": {
       const x = projets.find((y) => y.slug === arg);
@@ -246,6 +380,15 @@ function rendre(brut: string, p: Profil, act: Actions, c: Contenu): ReactNode {
             </span>
           </div>
           <p className="prose-sans leading-relaxed">{x.resume}</p>
+          {x.image && (
+            <Image
+              src={x.image}
+              alt={x.titre}
+              width={1280}
+              height={800}
+              className="h-auto w-full max-w-2xl rounded border border-[var(--line)]"
+            />
+          )}
           <div className="flex flex-wrap gap-1.5">
             {x.stack.map((s) => (
               <span key={s} className="bg-white/5 px-2 py-0.5 text-xs text-[var(--muted)]">
@@ -284,6 +427,9 @@ function rendre(brut: string, p: Profil, act: Actions, c: Contenu): ReactNode {
             >
               {ui.projet.page} ↗
             </Link>
+            <a href={lienDirect(c, n.projet(x.slug), p)} className="text-[var(--blue)] underline">
+              {t.lien} #
+            </a>
             <Cmd c={n.projets}>← {ui.projet.tous}</Cmd>
           </div>
         </div>
@@ -489,6 +635,18 @@ function rendre(brut: string, p: Profil, act: Actions, c: Contenu): ReactNode {
       );
     }
 
+    case "coffee":
+      return (
+        <div>
+          <pre className="leading-tight text-[var(--yellow)]" aria-hidden="true">
+            {TASSE.replace(/^\n/, "")}
+          </pre>
+          <span>
+            {t.cafe} <Cmd c="contact" />
+          </span>
+        </div>
+      );
+
     case "exit":
       return (
         <span>
@@ -497,12 +655,20 @@ function rendre(brut: string, p: Profil, act: Actions, c: Contenu): ReactNode {
         </span>
       );
 
-    default:
+    default: {
+      const s = suggerer(brutNom, c);
       return (
         <span>
           {t.inconnu(brutNom)} <Cmd c="help" />
+          {s && (
+            <>
+              {" · "}
+              {t.suggestion} <Cmd c={brutArg ? `${s} ${brutArg}` : s}>{brutArg ? `${s} ${brutArg}` : s}</Cmd> ?
+            </>
+          )}
         </span>
       );
+    }
   }
 }
 
@@ -511,26 +677,19 @@ function rendre(brut: string, p: Profil, act: Actions, c: Contenu): ReactNode {
 type Entree = { id: number; cmd: string; out: ReactNode };
 type Tache = { cmd: string; anime: boolean };
 
-function completer(v: string, c: Contenu): string {
-  const n = noms(c);
-  if (!v.includes(" ")) {
-    const cmds = ["help", "whoami", "cat", "ls", "git", "contact", "clear", "open", "lang", n.langues, n.formation, c.ui.terminal.cmd.profil, "classique"];
-    const m = [...new Set(cmds)].filter((x) => x.startsWith(v));
-    return m.length === 1 ? m[0] + " " : v;
-  }
-  const cibles = [
-    ...c.projets.map((x) => n.projet(x.slug)),
-    n.profilTxt,
-    n.competences,
-    n.projets,
-    "ls cv",
-    "git log",
-    n.profil("data"),
-    n.profil("it"),
-    ...LANGS.map((l) => `lang ${l}`),
-  ];
-  const m = cibles.filter((x) => x.startsWith(v));
-  return m.length === 1 ? m[0] : v;
+/** "sudo hire ridvan" */
+function Embauche({ c }: { c: Contenu }) {
+  const h = c.ui.terminal.hire;
+  return (
+    <div>
+      <div>
+        <M>{h.mdp}</M> ••••••••
+      </div>
+      <div>
+        <G>✓ {h.ok}</G> <Cmd c="ls cv" /> <M>·</M> <Cmd c="contact" />
+      </div>
+    </div>
+  );
 }
 
 /** Saldırı denemesine cevap: meme + mesaj + sayaç */
@@ -557,9 +716,15 @@ function Naughty({ piege, n, c }: { piege: Piege; n: number; c: Contenu }) {
   );
 }
 
-const DATE_LOCALE: Record<Lang, string> = { fr: "fr-BE", en: "en-GB", nl: "nl-BE" };
-
-export default function Terminal({ lang, profilInitial }: { lang: Lang; profilInitial: Profil }) {
+export default function Terminal({
+  lang,
+  profilInitial,
+  cmdInitial = null,
+}: {
+  lang: Lang;
+  profilInitial: Profil;
+  cmdInitial?: string | null;
+}) {
   const c = contenu(lang);
   const n = noms(c);
   const router = useRouter();
@@ -602,25 +767,32 @@ export default function Terminal({ lang, profilInitial }: { lang: Lang; profilIn
 
   const terminer = useCallback(
     (cmd: string) => {
-      if (cmd.trim() === "clear") {
+      if (cmd.trim() === "clear" || cmd.trim() === "cls") {
         setEntrees([]);
       } else {
-        const piege = detecter(cmd);
         let out: ReactNode;
-        if (piege) {
+        const piege = estEmbauche(cmd) ? null : detecter(cmd);
+        if (estEmbauche(cmd)) {
+          out = <Embauche c={c} />;
+        } else if (piege) {
           tentatives.current++;
           setSecousse(1);
           setTimeout(() => setSecousse(0), 550);
           out = <Naughty piege={piege} n={tentatives.current} c={c} />;
         } else {
-          out = rendre(cmd, profilRef.current, { setP: setProfil, setLang }, c);
+          out = rendre(
+            cmd,
+            profilRef.current,
+            { setP: setProfil, setLang, historique: () => [...histo.current].reverse() },
+            c,
+          );
         }
         setEntrees((e) => [...e, { id: idRef.current++, cmd, out }]);
       }
       setFrappe(null);
       occupe.current = false;
     },
-    // c yalnız dile bağlı; dil değişince sayfa yeniden yüklenir
+    // c yalnız dile bağlı; dil değişince bileşen yeniden kurulur
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [setProfil, setLang, lang],
   );
@@ -639,6 +811,7 @@ export default function Terminal({ lang, profilInitial }: { lang: Lang; profilIn
 
   const exec = useCallback(
     (cmd: string, anime = true) => {
+      if (anime && cmd.trim()) histo.current.unshift(cmd);
       file.current.push({ cmd, anime });
       suivante();
     },
@@ -674,14 +847,15 @@ export default function Terminal({ lang, profilInitial }: { lang: Lang; profilIn
     if (el) el.scrollTop = el.scrollHeight;
   }, [entrees, frappe]);
 
-  // Pencere açılışı ve karşılama komutları
+  // Pencere açılışı ve karşılama komutları (adreste ?cmd= varsa doğrudan o komut)
   useEffect(() => {
     reduit.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const t1 = setTimeout(() => setOuvert(true), reduit.current ? 0 : 60);
     const t2 = setTimeout(
       () => {
         if (profilInitial === "it") file.current.push({ cmd: n.profil("it"), anime: false });
-        ["whoami", n.profilTxt, "help"].forEach((x) => file.current.push({ cmd: x, anime: true }));
+        const sequence = cmdInitial ? [cmdInitial] : ["neofetch", n.profilTxt, "help"];
+        sequence.forEach((x) => file.current.push({ cmd: x, anime: true }));
         suivante();
       },
       reduit.current ? 0 : 650,
@@ -722,13 +896,34 @@ export default function Terminal({ lang, profilInitial }: { lang: Lang; profilIn
     exec(v, false);
   };
 
+  const tabuler = () => {
+    const { valeur, options } = completer(saisie, c);
+    if (options.length > 1) {
+      setEntrees((e) => [
+        ...e,
+        {
+          id: idRef.current++,
+          cmd: saisie,
+          out: (
+            <div className="flex flex-wrap gap-x-5">
+              {options.map((o) => (
+                <Cmd key={o} c={o} />
+              ))}
+            </div>
+          ),
+        },
+      ]);
+    }
+    setSaisie(valeur);
+  };
+
   const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
       valider();
     } else if (e.key === "Tab") {
       e.preventDefault();
-      setSaisie((v) => completer(v, c));
+      tabuler();
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       if (histoPos.current < histo.current.length - 1) histoPos.current++;
@@ -754,7 +949,6 @@ export default function Terminal({ lang, profilInitial }: { lang: Lang; profilIn
     </span>
   );
 
-  const raccourcis = ["whoami", n.projets, "git log", n.competences, "ls cv", "contact", "help"];
   const q = profil === "it" ? "?p=it" : "";
 
   return (
@@ -844,6 +1038,7 @@ export default function Terminal({ lang, profilInitial }: { lang: Lang; profilIn
                   autoComplete="off"
                   autoCorrect="off"
                   spellCheck={false}
+                  enterKeyHint="send"
                   aria-label="Command"
                   placeholder={entrees.length > 0 && !saisie ? c.ui.placeholder : ""}
                   className="min-w-0 flex-1 bg-transparent text-[var(--fg)] caret-[var(--green)] outline-none placeholder:text-[var(--muted)]/50"
@@ -852,14 +1047,14 @@ export default function Terminal({ lang, profilInitial }: { lang: Lang; profilIn
             )}
           </div>
 
-          {/* tıklanabilir kısayollar */}
-          <div className="flex gap-2 overflow-x-auto border-t border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-xs">
-            {raccourcis.map((x) => (
+          {/* tıklanabilir kısayollar: telefonda daha büyük */}
+          <div className="flex gap-2 overflow-x-auto border-t border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-sm sm:text-xs">
+            {raccourcis(c).map((x) => (
               <button
                 key={x}
                 type="button"
                 onClick={() => exec(x)}
-                className="shrink-0 rounded border border-[var(--line)] px-2.5 py-1 text-[var(--muted)] hover:border-[var(--green)] hover:text-[var(--green)]"
+                className="shrink-0 rounded border border-[var(--line)] px-3 py-1.5 text-[var(--muted)] hover:border-[var(--green)] hover:text-[var(--green)] sm:px-2.5 sm:py-1"
               >
                 {x}
               </button>
@@ -867,7 +1062,7 @@ export default function Terminal({ lang, profilInitial }: { lang: Lang; profilIn
             <button
               type="button"
               onClick={() => exec(n.profil(profil === "data" ? "it" : "data"))}
-              className="shrink-0 rounded border border-[var(--line)] px-2.5 py-1 text-[var(--yellow)] hover:border-[var(--yellow)]"
+              className="shrink-0 rounded border border-[var(--line)] px-3 py-1.5 text-[var(--yellow)] hover:border-[var(--yellow)] sm:px-2.5 sm:py-1"
             >
               {n.profil(profil === "data" ? "it" : "data")}
             </button>

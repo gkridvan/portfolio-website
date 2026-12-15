@@ -55,7 +55,16 @@ export type Ui = {
       profil: string;
       lang: string;
       clear: string;
+      neofetch: string;
+      autres: string;
     };
+    suggestion: string;
+    manQuoi: string;
+    cdErreur: (a: string) => string;
+    lien: string;
+    hire: { mdp: string; ok: string };
+    cafe: string;
+    nf: { titre: string; lieu: string; profil: string; langues: string; outils: string; projets: string; contact: string };
     catManquant: string;
     catAbsent: (f: string) => string;
     lsErreur: (a: string) => string;

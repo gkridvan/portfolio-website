@@ -1,5 +1,17 @@
 # LOG
 
+## 2026-12-15 · Terminal geliştirmeleri
+
+- Yeni komutlar: `neofetch` (artık açılış ekranı), `pwd`, `cd`, `tree`, `history`, `date`, `echo`, `man ridvan`; sürpriz olarak `sudo hire ridvan` ve `coffee`.
+- Yazım hatasında öneri ("Did you mean whoami?"); Tab birden fazla eşleşmede seçenekleri listeliyor. Telefonda kısayol düğmeleri büyütüldü.
+- `?cmd=` bağlantıları: terminal adresteki komutla açılıyor, her projede "lien direct" var. Başvuru mektuplarında kullanmak için.
+- LinkedIn önizleme kartı (üç dil), Open Graph etiketleri, tecnoflow.be ekran görüntüsü (proje görseli), Vercel Analytics (çerezsiz).
+- Komut mantığı `content/commandes.ts`'e ayrıldı; `npm run test:commandes` eklendi (226 kontrol). Test, `history` komutunun yanlışlıkla "sır avı" tuzağına takıldığını buldu; tuzak artık yalnız `.bash_history` gibi dosyaları yakalıyor.
+- `lang en` düğmesine tıklama sorunu kontrol edildi: hata yok (ilk denemede düğme ekran dışındaydı).
+- `prebuild` bayat `.next-dev/types` klasörünü siliyor (`next dev` tsconfig'e o satırı kendisi geri ekliyor).
+- Kontrol: üç dil, masaüstü + telefon, `?cmd=` ve `?p=it` üretim sunucusunda da çalışıyor, önizleme görseli doğru adreste, derleme temiz.
+- Sıradaki: Vercel panelinde Analytics'i aç; Data/BI pano projesi (veri seçimi bekliyor).
+
 ## 2026-12-14 · Site üç dilli: FR, EN, NL
 
 - Ne: Bütün site İngilizce (`/en`) ve Felemenkçe (`/nl`) oldu; Fransızca kökte kaldı, böylece CV'lerdeki bağlantılar değişmedi. Terminal, klasik sayfa, proje sayfaları ve saldırı tuzağı mesajları çevrildi. Başlıkta FR · EN · NL seçici, terminalde `lang` komutu, sayfalarda hreflang.

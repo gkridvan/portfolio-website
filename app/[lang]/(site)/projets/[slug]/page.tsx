@@ -1,5 +1,6 @@
 import { langOu404 } from "@/lib/lang";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Prompt from "@/components/Prompt";
@@ -50,6 +51,16 @@ export default async function ProjetPage({
         <Prompt cmd={`cat ${ui.terminal.cmd.projets}/${projet.slug}/README.md`} as="p" />
         <h1 className="text-3xl sm:text-4xl font-bold text-white">{projet.titre}</h1>
         <p className="prose-sans max-w-3xl text-lg leading-relaxed">{projet.resume}</p>
+        {projet.image && (
+          <Image
+            src={projet.image}
+            alt={projet.titre}
+            width={1280}
+            height={800}
+            priority
+            className="h-auto w-full max-w-3xl rounded border border-[var(--line)]"
+          />
+        )}
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[var(--muted)]">
           <span>
             {ui.projet.annee} : {projet.annee}

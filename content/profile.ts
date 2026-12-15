@@ -47,10 +47,12 @@ const projetsBase: {
   annee: string;
   statut: Statut;
   lien?: string;
+  /** public/ altındaki ekran görüntüsü */
+  image?: string;
 }[] = [
   { slug: "odoo-auto-heberge", profils: ["data", "it"], stack: ["Odoo 18", "Docker", "Linux", "PostgreSQL", "VPN", "2FA"], annee: "2026", statut: "prod" },
   { slug: "import-bce-crm", profils: ["data"], stack: ["Python", "ETL", "Odoo", "BCE / KBO"], annee: "2026", statut: "prod" },
-  { slug: "site-tecnoflow", profils: ["data", "it"], stack: ["Next.js", "TypeScript", "Tailwind", "Vercel", "Odoo"], annee: "2026", statut: "live", lien: "https://tecnoflow.be" },
+  { slug: "site-tecnoflow", profils: ["data", "it"], stack: ["Next.js", "TypeScript", "Tailwind", "Vercel", "Odoo"], annee: "2026", statut: "live", lien: "https://tecnoflow.be", image: "/projets/site-tecnoflow.png" },
   { slug: "calcul-prix-terrain", profils: ["data", "it"], stack: ["JavaScript", "Cloudflare Pages"], annee: "2026", statut: "live" },
   { slug: "dashboards-msf", profils: ["data"], stack: ["Power BI", "DAX", "Power Query"], annee: "2024–2025", statut: "done" },
   { slug: "estimation-immobiliere-ia", profils: ["data"], stack: ["Python", "API", "Odoo", "IA"], annee: "2026", statut: "done" },

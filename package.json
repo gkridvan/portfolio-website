@@ -8,9 +8,13 @@
     "start": "next start",
     "lint": "next lint",
     "cv": "node scripts/build-cv.mjs",
-    "test:naughty": "npx -y tsx scripts/test-naughty.ts"
+    "test:naughty": "npx -y tsx scripts/test-naughty.ts",
+    "prebuild": "node -e \"require('fs').rmSync('.next-dev/types',{recursive:true,force:true})\"",
+    "test:commandes": "npx -y tsx scripts/test-commandes.ts",
+    "test": "npm run -s test:naughty && npm run -s test:commandes"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "autoprefixer": "^10.4.22",
     "next": "^15.1.0",
     "react": "^19.0.0",
